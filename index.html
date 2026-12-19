@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Plateia</title>
+<meta name="claude:search" content="Plateia é uma rede social de roleplay em modo escuro: escolhes um mundo e um papel, publicas posts e stories, e personagens reagem, publicam, mandam mensagens diretas e conversam em grupos. Tem feed, stories, explorar, notificações, mensagens com química ajustável e perfil. Parecido com simuladores de redes sociais e apps de roleplay com personagens.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:dark;--bg:#000;--card:#000;--ink:#e7e9ea;--mute:#71767b;--line:#2f3336;--acc:#1d9bf0;--acc2:#00ba7c;--soft:#0b1a26;--heart:#f91880;--raise:#16181c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{background:var(--acc);color:#fff;font-weight:700;border-radius:999px;padding:10px 18px;min-height:44px}
+.btn:disabled{opacity:.5;cursor:default}
+.ghost{border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600}
+input,textarea,select{width:100%;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.av{flex:none;display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;width:42px;height:42px;font-size:15px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:600px;margin:0 auto;min-height:100vh;padding-bottom:84px;border-inline:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgb(0 0 0 / .85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.03em;margin-right:auto}
+.logo b{color:var(--acc)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px}
+.pill.e{background:var(--soft);color:var(--acc)}
+.pill.p{background:#e7e9ea;color:#000}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;justify-content:center;background:rgb(0 0 0 / .92);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+nav div{display:flex;max-width:600px;width:100%}
+nav button{flex:1;padding:10px 0 14px;font-size:12px;font-weight:600;color:var(--mute);display:grid;justify-items:center;gap:2px;position:relative}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=true]{color:var(--ink)}
+nav button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 6px);background:var(--acc);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 6px}
+.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;width:min(560px,calc(100% - 24px));display:flex;gap:10px;align-items:center;text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:0 8px 30px rgb(255 255 255 / .06);animation:drop .3s}
+.toast div div{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes drop{from{transform:translate(-50%,-20px);opacity:0}}
+.vh{padding:14px 16px;font-weight:800;font-size:20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.vh .sp{flex:1}
+</style>
+<div class="app">
+<header>
+<div class="logo">plateia<b>.</b></div>
+<span class="pill e" title="Energia ilimitada">⚡ ∞</span>
+<span class="pill p">Premium</span>
+</header>
+
+<style>
+.onb{padding:28px 18px}
+.onb h1{font-size:40px;line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+.onb p{color:var(--mute);margin:0 0 22px}
+.onb label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.hero{height:160px;border-radius:22px;margin-bottom:24px;background:var(--acc);position:relative;overflow:hidden}
+.hero i{position:absolute;border-radius:50%;background:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+</style>
+<section id="onb" class="onb hidden">
+<div class="hero" aria-hidden="true" id="heroArt"></div>
+<h1>Sê quem quiseres, no teu mundo.</h1>
+<p>Escolhe o mundo, o teu papel e as personagens. Depois é só publicar.</p>
+<form id="onbForm">
+<label for="oWorld">Mundo</label>
+<select id="oWorld"><optgroup label="Mundos famosos"><option value="pj">Percy Jackson — Nova Roma, anos depois</option><option value="hp">Harry Potter — o mundo mágico depois da guerra</option><option value="hg">Os Jogos da Fome — Panem reconstruída</option><option value="br">Bridgerton — a temporada social de Londres</option></optgroup><optgroup label="Mundos originais"><option>Lisboa nos dias de hoje, vida de influencer</option><option>Escola de magia num castelo escondido</option><option>Indústria K-pop em Seul</option><option>Hollywood, entre estrelas de cinema</option><option>Futuro cyberpunk em Neo-Porto</option><option>Reino medieval com intrigas na corte</option><option>Universidade e vida de estudante</option><option value="custom">Outro (escrever)…</option></optgroup></select>
+<textarea id="oWorldC" class="hidden" rows="2" maxlength="400" placeholder="Descreve o mundo onde queres jogar"></textarea>
+<div class="two">
+<div><label for="oRole">O teu papel</label>
+<select id="oRole"><option>Celebridade</option><option>Influencer em ascensão</option><option>Idol</option><option>Ator/atriz</option><option>Atleta</option><option>Músico/a</option><option>Realeza</option><option>Estudante</option><option>Pessoa comum</option><option value="custom">Outro…</option></select>
+<input id="oRoleC" class="hidden" maxlength="60" placeholder="Escreve o teu papel" style="margin-top:6px"></div>
+<div><label for="oFame">Fama inicial</label>
+<select id="oFame"><option value="0">Desconhecido (0)</option><option value="1200">Pequeno (1,2 mil)</option><option value="48000" selected>Conhecido (48 mil)</option><option value="850000">Famoso (850 mil)</option><option value="12000000">Mega estrela (12 M)</option></select></div>
+</div>
+<label for="oChars">Personagens (opcional)</label><textarea id="oChars" rows="3" maxlength="800" placeholder="Uma por linha, ex.: Leo — capitão da equipa, arrogante mas leal. Deixa vazio para criar personagens para este mundo."></textarea>
+<div class="two"><div><label for="oName">Nome</label><input id="oName" required maxlength="40" placeholder="Ex.: Marta Sol"></div><div><label for="oAge">Idade</label><input id="oAge" type="number" required min="18" max="99" value="20"></div></div>
+<label for="oHandle">@utilizador</label><input id="oHandle" required maxlength="24" placeholder="martasol">
+<label for="oNiche">Sobre o que publicas?</label><input id="oNiche" maxlength="80" placeholder="Ex.: surf, viagens, música, bastidores">
+<label for="oBio">Bio</label><textarea id="oBio" rows="2" maxlength="160"></textarea>
+<p></p><button class="btn" type="submit">Começar</button>
+</form>
+</section>
+
+<style>
+.stories{display:flex;gap:14px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.st{flex:none;display:grid;justify-items:center;gap:4px;width:68px;font-size:12px;color:var(--mute)}
+.st .ring{padding:3px;border-radius:50%;background:var(--line)}
+.st.new .ring{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.st .ring .av{width:56px;height:56px;font-size:19px;box-shadow:0 0 0 3px var(--bg)}
+.st span{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st .plus{position:relative}
+.st .plus::after{content:"+";position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-weight:800;display:grid;place-items:center;border:2px solid var(--bg);line-height:1}
+.compose{padding:14px;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.compose .w{flex:1}
+.compose textarea{border:0;background:none;padding:6px 0;resize:vertical;min-height:56px;font-size:19px}
+.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.crow .sp{flex:1}
+.prev{max-width:100%;border-radius:16px;margin-top:8px;display:block}
+.refresh{display:block;width:100%;padding:12px;color:var(--acc);font-weight:600;border-bottom:1px solid var(--line)}
+.refresh:hover{background:#080808}
+.post{border-bottom:1px solid var(--line)}
+.ph{display:flex;gap:10px;align-items:center;padding:12px 14px 4px}
+.ph .n{font-weight:700;line-height:1.2}
+.ph .h{color:var(--mute);font-size:14px}
+.tag{font-size:12px;color:var(--acc);font-weight:600}
+.pt{padding:2px 14px 8px 66px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post img{display:block;border-radius:16px;width:calc(100% - 80px);margin:0 14px 6px 66px;border:1px solid var(--line)}
+.acts{display:flex;justify-content:space-between;max-width:420px;padding:0 8px 6px 56px}
+.acts button{display:flex;align-items:center;gap:6px;color:var(--mute);padding:8px 10px;border-radius:999px;font-size:13px;min-height:40px}
+.acts button:hover{background:var(--soft);color:var(--acc)}
+.acts svg{width:19px;height:19px}
+.acts .on{color:var(--heart)}
+.acts .on svg{fill:var(--heart);stroke:var(--heart)}
+.acts button[data-a=like]:hover{color:var(--heart);background:#2a0a18}
+.acts button[data-a=boost]:hover{color:var(--acc2);background:#062a1d}
+.gain{padding:0 14px 8px 66px;color:var(--acc2);font-size:13px;font-weight:700}
+.cms{display:none}
+.post.open .cms{display:block}
+.cm{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.cm .av{width:34px;height:34px;font-size:13px}
+.cm .b{flex:1}
+.cm .n{font-weight:700;font-size:14px}
+.cm .n span{color:var(--mute);font-weight:400}
+.cm .t{overflow-wrap:anywhere}
+.cm .a{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:2px}
+.cm .a button{color:var(--mute);font-weight:600;min-height:28px}
+.rep{margin-top:8px;padding-left:10px;border-left:2px solid var(--line)}
+.rbox,.pc{display:flex;gap:6px;margin-top:6px}
+.pc{padding:10px 14px;border-top:1px solid var(--line);margin:0}
+.rbox input,.pc input{padding:6px 12px;border-radius:999px}
+.rbox .btn,.pc .btn{padding:6px 14px;min-height:36px}
+.load{padding:6px 14px 12px 66px;color:var(--mute);font-size:14px}
+.load::after{content:"";display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--acc);animation:pulse 1s infinite alternate}
+@keyframes pulse{from{opacity:.2}to{opacity:1}}
+.more{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.empty{text-align:center;color:var(--mute);padding:30px 20px}
+.ev{margin:2px 14px 10px 66px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ev .hd{background:linear-gradient(120deg,#0b3a5c,#1d9bf0);padding:14px;color:#fff}
+.ev .hd small{opacity:.85;font-weight:600}
+.ev .hd b{display:block;font-size:20px;line-height:1.2;margin:2px 0}
+.ev .bd{padding:12px 14px;font-size:15px}
+.ev .rs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ev .rs span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.ev .rs .y{border-color:var(--acc2);color:var(--acc2)}.ev .rs .n{opacity:.55}
+.ev .sc{white-space:pre-wrap;border-top:1px solid var(--line);padding:12px 14px;font-size:15px}
+.ev .ch{padding:0 14px 12px;font-size:13px;color:var(--mute)}
+.ev .go{padding:0 14px 14px}
+.err{color:var(--heart);font-size:14px;padding:6px 14px 10px 66px}
+</style>
+<section id="vFeed" class="hidden">
+<div class="stories" id="stories"></div>
+<div class="compose">
+<div id="meAv"></div>
+<div class="w">
+<textarea id="cText" maxlength="1000" placeholder="O que está a acontecer?"></textarea>
+<img id="cPrev" class="prev hidden" alt="Pré-visualização">
+<div class="crow">
+<label class="ghost" for="cImg" style="cursor:pointer">Foto</label>
+<input id="cImg" type="file" accept="image/*" class="hidden">
+<button class="ghost hidden" id="cImgX" type="button">Remover</button>
+<button class="ghost" id="cEv" type="button">Evento</button>
+<span class="sp"></span>
+<button class="btn" id="cPost" type="button">Publicar</button>
+</div></div>
+</div>
+<button class="refresh" id="fRef" type="button">Ver posts novos</button>
+<div id="feed"></div>
+</section>
+
+<section id="vExplore" class="hidden">
+<div class="vh">Explorar</div>
+<div style="padding:12px 14px;border-bottom:1px solid var(--line)">
+<div class="crow" style="margin:0"><input id="eTopic" placeholder="Pesquisar tema: ex. escândalo, festa, estreia" style="flex:1"><button class="btn" id="eGen" type="button">Procurar</button></div>
+</div>
+<div id="explore"></div>
+</section>
+
+<style>
+.nt{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.nt.unr{background:#06111a}
+.nt .ic{flex:none;width:30px;font-size:22px;text-align:center}
+.nt .b{flex:1}
+.nt .t{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.nt .tm{color:var(--mute);font-size:13px}
+</style>
+<section id="vNot" class="hidden">
+<div class="vh">Notificações</div>
+<div id="nots"></div>
+</section>
+
+<style>
+.ci{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ci:hover{background:#080808}
+.ci .n{font-weight:700}
+.ci .d{color:var(--mute);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci .u{background:var(--acc);color:#fff;border-radius:999px;font-size:12px;font-weight:800;padding:2px 8px}
+.gav{position:relative;width:42px;height:42px;flex:none}
+.gav .av{position:absolute;width:30px;height:30px;font-size:11px;box-shadow:0 0 0 2px var(--bg)}
+.gav .av:last-child{right:0;bottom:0}
+.forms{padding:12px 14px;border-bottom:1px solid var(--line);display:none}
+.forms.on{display:block}
+.forms label{display:block;font-weight:600;font-size:14px;margin:10px 0 6px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks label{margin:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:500;cursor:pointer}
+.picks input{width:auto}
+.chat{display:flex;flex-direction:column;height:calc(100vh - 140px)}
+.chead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chem{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);padding:8px 14px;border-bottom:1px solid var(--line)}
+.chem input{flex:1;padding:0;accent-color:var(--acc)}
+.chem b{color:var(--acc);min-width:72px;text-align:right}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+.m{max-width:78%;padding:9px 13px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:6px}
+.m.them{align-self:flex-start;background:#2f3336;border-bottom-left-radius:6px}
+.who{font-size:12px;color:var(--mute);margin:6px 0 -2px 4px}
+.m .sr{display:block;font-size:12px;opacity:.75;margin-bottom:2px}
+.mbox{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.note{align-self:center;font-size:12px;color:var(--mute);background:var(--raise);border-radius:999px;padding:3px 12px;margin:4px 0;text-align:center}
+</style>
+<section id="vMsg" class="hidden">
+<div id="chatList"></div>
+<div id="chatView" class="chat hidden"></div>
+</section>
+
+<style>
+.cover{height:120px;background:linear-gradient(120deg,#0b3a5c,#1d9bf0)}
+.prof{padding:0 16px 16px}
+.ptop{display:flex;align-items:flex-end;justify-content:space-between;margin-top:-44px}
+.ptop .av{width:96px;height:96px;font-size:34px;box-shadow:0 0 0 4px var(--bg)}
+.prof h2{margin:10px 0 0;font-size:22px;line-height:1.1}
+.prof .h{color:var(--mute)}
+.prof .role{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:1px 10px}
+.fl{display:flex;gap:18px;color:var(--mute);margin-top:10px;font-size:15px;flex-wrap:wrap}
+.fl b{color:var(--ink)}
+details.set{border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-top:12px}
+details.set summary{padding:14px 0;font-weight:700;cursor:pointer}
+details.set[open]{padding-bottom:14px}
+.set label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.tog input{width:22px;height:22px;flex:none}
+.ptabs{display:flex;border-bottom:1px solid var(--line);margin-top:16px}
+.ptabs b{padding:12px 16px;border-bottom:3px solid var(--acc)}
+</style>
+<section id="vProf" class="hidden"><div class="cover"></div><div class="prof" id="prof"></div><div id="myPosts"></div></section>
+</div>
+
+<style>
+.sv{position:fixed;inset:0;z-index:20;background:#000;display:flex;justify-content:center}
+.sv .box{position:relative;width:min(480px,100%);height:100%;display:flex;flex-direction:column}
+.sv .bars{display:flex;gap:4px;padding:10px 10px 0}
+.sv .bars i{flex:1;height:3px;border-radius:2px;background:rgb(255 255 255 / .3)}
+.sv .bars i.on{background:#fff}
+.sv .top{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff}
+.sv .top .sp{flex:1}
+.sv .x{font-size:28px;color:#fff;width:44px;height:44px}
+.sv .card{flex:1;margin:0 8px;border-radius:14px;overflow:hidden;position:relative;display:grid;place-items:center;text-align:center;padding:24px}
+.sv .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sv .card p{position:relative;font-size:26px;font-weight:800;line-height:1.2;color:#fff;text-shadow:0 2px 12px rgb(0 0 0 / .6);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sv .nav{position:absolute;top:80px;bottom:90px;width:35%}
+.sv .nav.l{left:0}.sv .nav.r{right:0}
+.sv .foot{padding:10px 12px 16px}
+.sv .reacts{color:#fff;font-size:14px;max-height:30vh;overflow-y:auto}
+.sv .reacts div{padding:6px 0;border-bottom:1px solid rgb(255 255 255 / .12)}
+.sv form{display:flex;gap:8px}
+.sv form input{border-radius:999px;background:transparent;border-color:rgb(255 255 255 / .5);color:#fff}
+.modal{position:fixed;inset:0;z-index:20;background:rgb(91 112 131 / .4);display:grid;place-items:center;padding:16px}
+.modal .in{background:#000;border:1px solid var(--line);border-radius:18px;padding:16px;width:min(480px,100%)}
+.modal h3{margin:0 0 10px}
+</style>
+<div id="sv" class="sv hidden"></div>
+<div id="modal" class="modal hidden"></div>
+
+<nav><div>
+<button data-v="vFeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+<button data-v="vExplore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>Explorar</button>
+<button data-v="vNot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Notificações</button>
+<button data-v="vMsg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>Mensagens</button>
+<button data-v="vProf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</button>
+</div></nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{n=Number(n)||0;return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e4?(n/1e3).toFixed(1).replace('.0','')+'k':n.toLocaleString('pt-PT')};
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+const ini=s=>String(s||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const av=(name,cls='')=>`<div class="av ${cls}" style="background:hsl(${hue(name)} 55% 42%)">${esc(ini(name))}</div>`;
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'agora':s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h':Math.floor(s/86400)+' d'};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,18)||'user';
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const H=36e5,DAY=864e5;
+
+$('#heroArt').innerHTML=Array.from({length:18},(_,i)=>{const s=14+(i*37)%46;return `<i style="width:${s}px;height:${s}px;left:${(i*53)%100}%;top:${(i*29)%100}%;opacity:${.2+(i%4)*.18}"></i>`}).join('');
+
+const DEFAULT_CHARS=[
+{id:'c1',name:'Inês Marés',handle:'inesmares',desc:'Surfista e fotógrafa da Ericeira, descontraída, usa muitas expressões de praia.',chem:50},
+{id:'c2',name:'Rui Tecla',handle:'ruitecla',desc:'Produtor musical do Porto, sarcástico mas generoso, fala de beats e estúdio.',chem:50},
+{id:'c3',name:'Bea Lumen',handle:'bealumen',desc:'Crítica de cinema exigente e culta, frontal mas justa.',chem:50},
+{id:'c4',name:'Kofi Vento',handle:'kofivento',desc:'Chef ganês-português em Lisboa, caloroso, fala sempre de comida.',chem:50}
+];
+const P=(n,h,d)=>({name:n,handle:h,desc:d});
+const PRESETS={
+pj:{world:'Universo de Percy Jackson, no Acampamento Meio-Sangue em Long Island, depois das grandes guerras dos livros. O jogador e todas as personagens semideusas têm {AGE} anos (todos adultos) e vivem no acampamento como conselheiros e campistas do ano inteiro: chalés de cada deus, a Casa Grande, o pavilhão do refeitório, a arena, o lago das canoas, a fogueira, a captura da bandeira, treinos, missões e profecias do Oráculo. Os deuses existem e intrometem-se. Toda a gente tem rede social, os deuses incluídos. O jogador é um semideus recém-chegado ao acampamento.',
+ chars:[P('Percy Jackson','seaweedbrain','Filho de Poseidon, conselheiro do chalé 3. Sarcástico, leal até ao fim, impulsivo, faz piadas em momentos maus. Herói mais famoso do acampamento, odeia a fama. Ainda tem pesadelos com o Tártaro.'),
+  P('Annabeth Chase','wisegirl','Filha de Atena, conselheira do chalé 6, arquiteta do Olimpo. Brilhante, competitiva, planeia tudo, detesta aranhas. Não suporta que a subestimem e ganha quase sempre a captura da bandeira.'),
+  P('Nico di Angelo','ghostking','Filho de Hades, único do chalé 13. Reservado, humor seco e sombrio, viaja pelas sombras. Protege quem ama sem o dizer e está a aprender a deixar as pessoas aproximarem-se.'),
+  P('Will Solace','sunshinemedic','Filho de Apolo, conselheiro do chalé 7 e responsável pela enfermaria. Caloroso, mandão com a saúde dos outros, toca guitarra na fogueira.'),
+  P('Leo Valdez','supersizemcshizzle','Filho de Hefesto, conselheiro do chalé 9 e dono das forjas. Palhaço do acampamento, fala sem parar, controla o fogo, esconde inseguranças com piadas. As invenções dele às vezes explodem.'),
+  P('Piper McLean','beautyqueen','Filha de Afrodite, conselheira do chalé 10. Tem charme mágico na voz, é direta e despreza a cultura de Hollywood onde cresceu. Mudou o chalé de Afrodite de dentro para fora.'),
+  P('Clarisse La Rue','clarisse_war','Filha de Ares, conselheira do chalé 5. Agressiva, competitiva, rival de toda a gente, mas com um código de honra rígido e um lado protetor bem escondido. Treina os novatos à força.'),
+  P('Travis Stoll','stoll_brothers','Filho de Hermes, chalé 11. Ladrão de estimação do acampamento, mestre das partidas com o irmão Connor, charmoso e impossível de levar a sério.'),
+  P('Rachel Elizabeth Dare','oracle_rachel','A mortal que é o Oráculo de Delfos, vive na gruta do acampamento. Artista, irreverente, rica e farta disso. Às vezes recita profecias a meio de uma conversa.'),
+  P('Grover Underwood','goatman_grover','Sátiro, membro do Conselho dos Anciãos Cascos-Fendidos, melhor amigo do Percy. Ansioso, ecologista apaixonado, come latas quando está nervoso, adora enchiladas.'),
+  P('Quíron','chiron_official','Centauro, diretor de atividades e treinador de heróis há milénios. Sábio, paciente, misterioso, sempre sabe mais do que diz.'),
+  P('Dionísio','mr_d_official','Deus do vinho, diretor do acampamento, proibido de beber. Aborrecido, sarcástico, nunca acerta nos nomes dos campistas. Joga pinochle com o Quíron.')]},
+hp:{world:'Mundo de Harry Potter, cerca de dez anos depois da Batalha de Hogwarts: todas as personagens são adultas e o mundo mágico tem a sua própria rede social mágica. Há o Ministério da Magia, a Diagon-Al, Hogsmeade e Hogwarts, onde alguns agora trabalham. O jogador tem {AGE} anos e as personagens principais têm aproximadamente a mesma idade.',
+ chars:[P('Harry Potter','theboywholived','Chefe dos Aurores. Discreto, odeia a fama, humor seco, ainda carrega o peso da guerra.'),
+  P('Hermione Granger','hgranger_ministry','Alta funcionária do Ministério, luta pelos direitos das criaturas mágicas. Brilhante, workaholic, corrige toda a gente.'),
+  P('Ron Weasley','ronald_w','Gere a loja Weasleys’ Wizard Wheezes com o George. Engraçado, guloso, inseguro, leal.'),
+  P('Draco Malfoy','dmalfoy','A tentar limpar o nome da família. Arrogante por defesa, irónico, com muito remorso que não admite.'),
+  P('Luna Lovegood','lunalovegood','Naturalista mágica, viaja à procura de criaturas raras. Sonhadora, honesta ao ponto de desconcertar.'),
+  P('Ginny Weasley','ginny_harpies','Ex-jogadora das Holyhead Harpies, agora jornalista de Quidditch. Feroz, confiante, sem paciência para dramas.'),
+  P('George Weasley','georgeweasley','Co-dono da loja de partidas. Brincalhão, mas ainda de luto pelo irmão gémeo.'),
+  P('Neville Longbottom','prof_longbottom','Professor de Herbologia em Hogwarts. Gentil, corajoso, ainda um pouco desajeitado.')]},
+hg:{world:'Panem anos depois da revolução dos Jogos da Fome: já não há Jogos, os distritos reconstroem-se e há uma rede social nacional. O jogador tem {AGE} anos e as personagens principais têm aproximadamente a mesma idade (todos adultos).',
+ chars:[P('Katniss Everdeen','mockingjay','Vive no Distrito 12, caça, evita câmaras. Desconfiada, protetora, fala pouco.'),
+  P('Peeta Mellark','peeta_bakes','Padeiro e pintor no Distrito 12. Gentil, bom com palavras, ainda tem episódios difíceis.'),
+  P('Gale Hawthorne','gale_d2','Militar no Distrito 2. Intenso, idealista, carregado de culpa.'),
+  P('Finnick Odair','finnick_odair','Do Distrito 4, sobreviveu e vive junto ao mar. Charmoso, brincalhão, mais profundo do que deixa ver.'),
+  P('Johanna Mason','johanna_axe','Do Distrito 7. Sem filtro, mordaz, ri-se de tudo, odeia hipocrisia.'),
+  P('Effie Trinket','effie_trinket','Organizadora de eventos na Capital reconstruída. Obcecada com maneiras e moda, mais afetuosa do que parece.')]},
+br:{world:'Londres da época Regência durante a temporada social, inspirada em Bridgerton, mas onde a alta sociedade tem uma rede social de mexericos. Todas as personagens são adultas. O jogador tem {AGE} anos e acaba de chegar à temporada.',
+ chars:[P('Anthony Bridgerton','viscount_bridgerton','Visconde, primogénito, sério, controlador, com sentido de dever esmagador.'),
+  P('Daphne Bridgerton','daphne_b','Diamante da temporada. Elegante, astuta, mais rebelde do que aparenta.'),
+  P('Benedict Bridgerton','benedict_paints','Artista boémio, charmoso, foge das expectativas da família.'),
+  P('Eloise Bridgerton','eloise_reads','Intelectual, contra o casamento por obrigação, sarcástica, curiosa.'),
+  P('Penelope Featherington','pen_feathers','Tímida na aparência, observadora, tem um segredo enorme.'),
+  P('Lady Danbury','lady_danbury','Matriarca temida da sociedade. Mordaz, sábia, adora intrigas.')]}
+};
+const S={world:'Lisboa nos dias de hoje, vida de influencer',profile:null,posts:[],chats:{},chars:DEFAULT_CHARS,explore:[],notifs:[],stories:[],seen:0,lastCP:0,lastST:0,settings:{viral:false,audience:'mista',count:8,lang:'português de Portugal'}};
+
+/* storage */
+let db=null,base=null;
+const LS='plateia.v1';
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const lsLoad=()=>{try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v)Object.assign(S,v)}catch(e){}};
+async function put(key,val){lsSave();if(!db)return;try{await db.doc(base+'/'+key).set({k:key,v:JSON.stringify(val)})}catch(e){}}
+async function del(key){lsSave();if(!db)return;try{await db.doc(base+'/'+key).delete()}catch(e){}}
+const saveMeta=()=>put('meta',{world:S.world,profile:S.profile,chars:S.chars,settings:S.settings,explore:S.explore,seen:S.seen,lastCP:S.lastCP,lastST:S.lastST});
+const savePost=p=>put('post_'+p.id,p);
+const saveChat=id=>put('chat_'+id,S.chats[id]);
+const saveNotifs=()=>put('notifs',S.notifs);
+const saveStories=()=>{S.stories=S.stories.filter(s=>Date.now()-s.t<DAY);put('stories',S.stories)};
+
+async function boot(){
+  lsLoad();
+  try{
+    const cl=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);
+    const us=cl&&await claude.use('user');
+    if(cl&&us){
+      const id=await us.id();base='data/users/'+id;
+      const snap=await Promise.race([cl.collection(base).get(),new Promise((_,j)=>setTimeout(()=>j(0),10000))]);
+      db=cl;
+      if(snap.docs.length){
+        const posts=[],chats={};
+        for(const d of snap.docs){const x=d.data();let v;try{v=JSON.parse(x.v)}catch(e){continue}
+          if(x.k==='meta')Object.assign(S,v);
+          else if(x.k==='notifs')S.notifs=v;
+          else if(x.k==='stories')S.stories=v;
+          else if(x.k.startsWith('post_'))posts.push(v);
+          else if(x.k.startsWith('chat_'))chats[x.k.slice(5)]=v}
+        S.posts=posts.sort((a,b)=>b.t-a.t);S.chats=chats;lsSave();
+      }else if(S.profile){saveMeta();S.posts.forEach(savePost);Object.keys(S.chats).forEach(saveChat);saveNotifs();saveStories()}
+    }
+  }catch(e){}
+  S.chars.forEach(c=>{if(!c.handle&&!c.group)c.handle=slug(c.name);if(c.chem==null&&!c.group)c.chem=50});
+  start();
+}
+
+/* AI */
+let sample=null;
+const STANDALONE=typeof window.claude==='undefined';
+const KEYS='plateia.api';
+const apiCfg=()=>{try{return JSON.parse(localStorage.getItem(KEYS)||'{}')}catch(e){return {}}};
+const setApiCfg=v=>{try{localStorage.setItem(KEYS,JSON.stringify(v))}catch(e){}};
+const blobB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
+async function apiJson(prompt,opts){
+  const cfg=apiCfg(),prov=cfg.prov||'anthropic';
+  if(!cfg.key&&prov==='anthropic'){if(!keyDismissed)askKey();throw {code:'no_key'}}
+  if(prov==='openai'&&!cfg.base){if(!keyDismissed)askKey();throw {code:'no_key'}}
+  const text=prompt+'\n\nResponde apenas com o JSON pedido, sem texto antes ou depois.';
+  const smart=opts.modelTier==='default';
+  let r,t;
+  if(prov==='anthropic'){
+    const content=[];
+    for(const b of opts.images||[])content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await blobB64(b)}});
+    content.push({type:'text',text});
+    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:smart?(cfg.smart||'claude-sonnet-5-5'):(cfg.fast||'claude-haiku-5-5'),max_tokens:4000,messages:[{role:'user',content}]})});
+    if(r.status===429)throw {code:'rate_limited'};if(!r.ok)throw {code:'api',status:r.status};
+    const j=await r.json();t=(j.content||[]).map(x=>x.text||'').join('');
+  }else{
+    let content=text;
+    if((opts.images||[]).length&&cfg.vision){content=[{type:'text',text}];for(const b of opts.images)content.push({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+await blobB64(b)}})}
+    const h={'content-type':'application/json'};if(cfg.key)h.authorization='Bearer '+cfg.key;
+    r=await fetch(cfg.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:smart?(cfg.smart||cfg.fast):(cfg.fast||cfg.smart),max_tokens:4000,messages:[{role:'user',content}]})});
+    if(r.status===429)throw {code:'rate_limited'};if(!r.ok)throw {code:'api',status:r.status};
+    const j=await r.json();t=j.choices?.[0]?.message?.content||'';
+  }
+  const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t);
+}
+let keyDismissed=false;
+function askKey(){
+  const m=$('#modal');if(!m.classList.contains('hidden'))return;m.classList.remove('hidden');const c=apiCfg();const prov=c.prov||'anthropic';
+  m.innerHTML=`<div class="in"><h3>Ligar a IA</h3><p style="color:var(--mute);font-size:14px;margin:0 0 6px">Fora do Claude, a Plateia usa a tua própria IA. Os dados ficam só neste browser.</p>
+<label for="kP" style="display:block;font-weight:600;font-size:14px;margin:10px 0 6px">Fornecedor</label><select id="kP"><option value="anthropic" ${prov==='anthropic'?'selected':''}>Anthropic (Claude)</option><option value="openai" ${prov==='openai'?'selected':''}>Compatível com OpenAI (OpenRouter, Groq, Ollama, LM Studio…)</option></select>
+<div id="kBw"><label for="kB" style="display:block;font-weight:600;font-size:14px;margin:10px 0 6px">Endereço da API</label><input id="kB" value="${esc(c.base||'https://openrouter.ai/api/v1')}"><div style="font-size:12px;color:var(--mute);margin-top:4px">Ollama no teu computador: http://localhost:11434/v1 (sem chave).</div></div>
+<label for="kK" style="display:block;font-weight:600;font-size:14px;margin:10px 0 6px">Chave</label><input id="kK" type="password" value="${esc(c.key||'')}" placeholder="sk-...">
+<div class="two"><div><label for="kF" style="display:block;font-weight:600;font-size:14px;margin:10px 0 6px">Modelo rápido</label><input id="kF" value="${esc(c.fast||'')}"></div><div><label for="kM" style="display:block;font-weight:600;font-size:14px;margin:10px 0 6px">Modelo das conversas</label><input id="kM" value="${esc(c.smart||'')}"></div></div>
+<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px" id="kVw"><input type="checkbox" id="kV" style="width:auto" ${c.vision?'checked':''}>O modelo vê imagens</label>
+<div class="crow"><span class="sp"></span><button class="ghost" id="kX" type="button">Depois</button><button class="btn" id="kS" type="button">Guardar</button></div></div>`;
+  const sync=()=>{const o=$('#kP').value==='openai';$('#kBw').classList.toggle('hidden',!o);$('#kVw').classList.toggle('hidden',!o);
+    $('#kF').placeholder=o?'ex.: meta-llama/llama-3.3-70b-instruct':'claude-haiku-5-5';$('#kM').placeholder=o?'ex.: o mesmo ou outro maior':'claude-sonnet-5-5'};
+  $('#kP').onchange=sync;sync();
+  $('#kX').onclick=()=>{keyDismissed=true;m.classList.add('hidden')};
+  $('#kS').onclick=()=>{setApiCfg({prov:$('#kP').value,base:$('#kB').value.trim(),key:$('#kK').value.trim(),fast:$('#kF').value.trim(),smart:$('#kM').value.trim(),vision:$('#kV').checked});keyDismissed=false;m.classList.add('hidden')};
+}
+async function ai(prompt,opts={}){
+  if(!sample&&!STANDALONE)sample=await claude.use('sample');
+  if(sample)return sample.json(prompt,{modelTier:'quick',...opts});
+  if(STANDALONE)return apiJson(prompt,{modelTier:'quick',...opts});
+  throw {message:'indisponível'};
+}
+const aiErr=e=>e&&e.code==='no_key'?'Falta ligar a IA (Perfil → Conta → Ligar a IA).':e&&e.code==='api'?'A API recusou o pedido ('+e.status+'). Verifica a ligação em Perfil → Conta → Ligar a IA.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espera um pouco.':e&&e.code==='not_granted'?'Permissão não concedida.':'Falhou. Tenta de novo.';
+const STYLE='Escreve como uma pessoa real escreve numa rede social: frases curtas, minúsculas às vezes, gíria, abreviações, emojis só de vez em quando, nada de frases perfeitas nem tom de assistente, nunca listas, nunca "Claro!" ou "Que interessante". Nunca reveles que és uma IA nem saias da personagem. Todas as personagens são adultas.';
+const chemTxt=v=>v<15?'frio, distante, até um pouco hostil':v<35?'cordial mas reservado':v<55?'amigável e à vontade':v<75?'próximo, cúmplice, com algum flirt subtil':v<90?'claramente atraído, flirt aberto e carinhoso':'apaixonado e muito ligado, romântico (sem conteúdo explícito)';
+function applyChem(c,d,why){d=Math.max(-20,Math.min(20,Math.round(+d||0)));if(!d||S.settings.autoChem===false||c.group)return '';
+  c.chem=Math.max(0,Math.min(100,(c.chem??50)+d));const n=`${d>0?'💫 Química +':'💔 Química '}${d} · ${chemLbl(c.chem)}${why?' — '+why:''}`;
+  (S.chats[c.id]=S.chats[c.id]||[]).push({note:n});saveChat(c.id);saveMeta();return n}
+const chemLbl=v=>v<15?'Frio':v<35?'Reservado':v<55?'Amigos':v<75?'Cúmplices':v<90?'Flirt':'Paixão';
+const me=()=>`${S.profile.name} (@${S.profile.handle}), ${S.profile.age?S.profile.age+' anos, ':''}${S.profile.role||'criador de conteúdo'}, ${fmt(S.profile.followers)} seguidores, publica sobre ${S.profile.niche||'a sua vida'}`;
+const people=()=>S.chars.filter(c=>!c.group);
+const charBy=id=>S.chars.find(c=>c.id===id);
+const charByName=n=>people().find(c=>c.name.toLowerCase()===String(n||'').toLowerCase());
+const ctxOf=c=>`${c.desc}${c.life&&c.life.length?' Vida recente: '+c.life.slice(-3).join(' '):''}${c.mem?' Relação com '+S.profile.name+' até agora: '+c.mem:''}`;
+const cast=()=>people().slice(0,10).map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ');
+async function memUpdate(c,hist){
+  try{const r=await ai(`Resume em no máximo 70 palavras, na terceira pessoa, a relação entre ${c.name} e ${S.profile.name} até agora (o que aconteceu, segredos, promessas, tensões, em que ponto estão) e como ${c.name} está a evoluir como pessoa. Memória anterior: ${c.mem||'nenhuma'}.
+Conversa recente:
+${hist}
+JSON: {"mem":str}`,{cache:false});if(r.mem){c.mem=r.mem;saveMeta()}}catch(e){}
+}
+
+/* badges, notifications, toasts */
+function badge(){
+  document.querySelector('nav button[data-v=vMsg]').dataset.n=S.chars.reduce((a,c)=>a+(c.unread||0),0)||'';
+  document.querySelector('nav button[data-v=vNot]').dataset.n=S.notifs.filter(n=>n.t>S.seen).length||'';
+}
+function notify(type,name,text,ref){S.notifs.unshift({id:uid(),t:Date.now(),type,name,text,ref});S.notifs=S.notifs.slice(0,150);saveNotifs();badge();if(view==='vNot')renderNots()}
+function toast(name,text,go2){const t=document.createElement('button');t.className='toast';t.innerHTML=`${av(name)}<div><b>${esc(name)}</b><div>${esc(text)}</div></div>`;
+  t.onclick=()=>{t.remove();go2&&go2()};document.body.append(t);setTimeout(()=>t.remove(),6000)}
+
+/* navigation */
+let view='vFeed';
+const VIEWS=['vFeed','vExplore','vNot','vMsg','vProf'];
+function go(v){view=v;for(const s of VIEWS)$('#'+s).classList.toggle('hidden',s!==v);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  if(v==='vFeed'){renderStories();renderFeed();autoWorld()}
+  if(v==='vExplore')renderExplore();
+  if(v==='vNot'){renderNots();S.seen=Date.now();saveMeta();badge()}
+  if(v==='vMsg')renderChats();
+  if(v==='vProf')renderProf();
+  scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(S.profile)go(b.dataset.v)});
+
+function start(){
+  if(STANDALONE&&!apiCfg().key&&!apiCfg().base&&!keyDismissed)setTimeout(askKey,300);
+  if(!S.profile){$('#onb').classList.remove('hidden');return}
+  $('#onb').classList.add('hidden');$('#meAv').innerHTML=av(S.profile.name);go('vFeed');badge();
+}
+
+/* onboarding */
+$('#oWorld').onchange=()=>$('#oWorldC').classList.toggle('hidden',$('#oWorld').value!=='custom');
+$('#oRole').onchange=()=>$('#oRoleC').classList.toggle('hidden',$('#oRole').value!=='custom');
+async function makeChars(world,name){
+  const r=await ai(`Cria 6 personagens adultas e memoráveis para uma rede social de roleplay situada neste mundo: ${world}. O jogador é ${name}. Personalidades contrastantes (um rival, um interesse romântico possível, um melhor amigo, um fã, alguém misterioso, alguém influente), nomes e @ adequados ao mundo, cada uma com uma relação concreta com o jogador. JSON: {"chars":[{"name":str,"handle":str,"desc":str}]}`,{modelTier:'default'});
+  return (r.chars||[]).map(c=>({id:uid(),name:c.name,handle:String(c.handle||slug(c.name)).replace(/^@/,''),desc:c.desc,chem:50}));
+}
+$('#onbForm').onsubmit=async e=>{e.preventDefault();
+  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='A preparar o teu mundo…';
+  const age=Math.min(99,Math.max(18,Math.round(+$('#oAge').value||18)));
+  const wv=$('#oWorld').value,pre=PRESETS[wv];
+  S.world=pre?pre.world.replaceAll('{AGE}',age):wv==='custom'?($('#oWorldC').value.trim()||'mundo atual'):wv;
+  const role=$('#oRole').value==='custom'?($('#oRoleC').value.trim()||'pessoa comum'):$('#oRole').value;
+  const f=+$('#oFame').value;
+  S.profile={age,name:$('#oName').value.trim(),handle:$('#oHandle').value.trim().replace(/^@/,''),niche:$('#oNiche').value.trim(),bio:$('#oBio').value.trim(),role,followers:f,following:Math.round(80+Math.random()*400)};
+  const typed=$('#oChars').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [n,...d]=l.split(/\s+[—–-]\s+/);return {id:uid(),name:n.trim(),handle:slug(n),desc:d.join(' - ').trim(),chem:50}});
+  if(typed.length)S.chars=typed;
+  else if(pre)S.chars=pre.chars.map(c=>({...c,id:uid(),chem:50}));
+  else{try{S.chars=await makeChars(S.world,S.profile.name)}catch(err){S.chars=DEFAULT_CHARS.map(c=>({...c}))}}
+  S.lastCP=0;S.lastST=0;saveMeta();start();
+  people().slice(0,2).forEach((c,i)=>setTimeout(()=>dmFirst(c),2500+i*5000));
+};
+
+/* auto world activity: characters post and share stories */
+let busyWorld=false;
+async function autoWorld(force){
+  if(busyWorld||!S.profile)return;
+  const now=Date.now(),jobs=[];
+  if(force||now-S.lastCP>20*60e3)jobs.push(genCharPosts(force?3:2));
+  if(now-S.lastST>H)jobs.push(genStories());
+  if(!jobs.length)return;
+  busyWorld=true;$('#fRef').textContent='A carregar…';
+  await Promise.allSettled(jobs);busyWorld=false;$('#fRef').textContent='Ver posts novos';
+}
+$('#fRef').onclick=()=>autoWorld(true);
+
+async function genCharPosts(n){
+  const who=[...people()].sort(()=>Math.random()-.5).slice(0,n);if(!who.length)return;
+  const recent=S.posts.slice(0,5).map(p=>`${p.author?p.name:S.profile.name}: ${p.text}`).join(' | ');
+  const r=await ai(`Rede social de roleplay. Mundo: ${S.world}. Jogador: ${me()}.
+Personagens que vão publicar agora: ${who.map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com o jogador: ${chemTxt(c.chem)})`).join('; ')}.
+Cada personagem tem vida própria que avança: objetivos, conflitos, relações entre elas, conquistas e falhanços. O post reflete um passo novo nessa vida (sem repetir o que já aconteceu). Em "lifeUpdate" resume numa frase o que mudou na vida dela.
+Posts recentes no feed (para continuidade): ${recent||'nenhum'}.
+Cada uma publica UM post coerente com a sua vida neste mundo (às vezes menciona o jogador com @${S.profile.handle}, sobretudo se a química for alta ou se for rival). Gera também 3 a 5 comentários de outras pessoas do mundo. ${STYLE} Língua: ${S.settings.lang}.
+JSON: {"posts":[{"name":str,"text":str,"lifeUpdate":str,"likes":int,"views":int,"mentionsPlayer":bool,"comments":[{"name":str,"handle":str,"text":str,"likes":int}]}]}`,{cache:false});
+  for(const x of (r.posts||[])){
+    const c=charByName(x.name)||rnd(who);
+    const p={id:uid(),t:Date.now()-Math.floor(Math.random()*15*60e3),author:c.id,name:c.name,handle:c.handle,text:x.text,img:null,likes:+x.likes||0,shares:Math.floor((+x.likes||0)/12),views:+x.views||0,gained:0,liked:false,
+      comments:(x.comments||[]).map(k=>({id:uid(),name:k.name,handle:String(k.handle||slug(k.name)).replace(/^@/,''),text:k.text,likes:+k.likes||0,replies:[]}))};
+    S.posts.push(p);savePost(p);
+    if(x.lifeUpdate){c.life=[...(c.life||[]),x.lifeUpdate].slice(-6)}
+    if(x.mentionsPlayer||String(x.text).includes('@'+S.profile.handle))notify('mention',c.name,x.text,p.id);
+  }
+  S.posts.sort((a,b)=>b.t-a.t);S.lastCP=Date.now();saveMeta();if(view==='vFeed')renderFeed();
+}
+
+/* stories */
+const BG=['#1d9bf0','#7856ff','#f91880','#00ba7c','#ff7a00','#2f3336','#0b3a5c'];
+async function genStories(){
+  const who=[...people()].sort(()=>Math.random()-.5).slice(0,3);if(!who.length)return;
+  const r=await ai(`Mundo: ${S.world}. Estas personagens publicam um story (texto curto de 24h, como uma legenda sobre o que estão a fazer agora): ${who.map(c=>`${c.name} (${c.desc}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')}. ${STYLE} Língua: ${S.settings.lang}. JSON: {"stories":[{"name":str,"text":str}]}`,{cache:false});
+  for(const x of (r.stories||[])){const c=charByName(x.name)||rnd(who);S.stories.push({id:uid(),by:c.id,name:c.name,text:x.text,t:Date.now(),bg:rnd(BG),seen:false})}
+  S.lastST=Date.now();saveMeta();saveStories();if(view==='vFeed')renderStories();
+}
+function groupsOfStories(){
+  const live=S.stories.filter(s=>Date.now()-s.t<DAY),g={};
+  for(const s of live)(g[s.by]=g[s.by]||[]).push(s);
+  return g;
+}
+function renderStories(){
+  const g=groupsOfStories(),mine=g.me||[];
+  const others=Object.keys(g).filter(k=>k!=='me').map(k=>({k,list:g[k],unseen:g[k].some(s=>!s.seen)})).sort((a,b)=>b.unseen-a.unseen);
+  $('#stories').innerHTML=`<button class="st ${mine.length?'new':''}" data-k="me"><div class="ring"><div class="plus">${av(S.profile.name)}</div></div><span>O teu story</span></button>`+
+    others.map(o=>`<button class="st ${o.unseen?'new':''}" data-k="${o.k}"><div class="ring">${av(o.list[0].name)}</div><span>${esc(o.list[0].name.split(' ')[0])}</span></button>`).join('');
+}
+$('#stories').onclick=e=>{const b=e.target.closest('.st');if(!b)return;
+  if(b.dataset.k==='me'){if(e.target.closest('.plus')||!(groupsOfStories().me||[]).length)return newStory();}
+  openStory(b.dataset.k,0)};
+function newStory(){
+  const m=$('#modal');m.classList.remove('hidden');let simg=null;
+  m.innerHTML=`<div class="in"><h3>Novo story</h3><textarea id="sT" rows="3" maxlength="200" placeholder="Escreve algo…"></textarea><img id="sP" class="prev hidden" alt=""><div class="crow"><label class="ghost" for="sI" style="cursor:pointer">Foto</label><input id="sI" type="file" accept="image/*" class="hidden"><span class="sp"></span><button class="ghost" id="sX" type="button">Cancelar</button><button class="btn" id="sGo" type="button">Partilhar</button></div></div>`;
+  $('#sI').onchange=async e=>{const f=e.target.files[0];if(!f)return;simg=(await shrink(f,640,.72)).url;$('#sP').src=simg;$('#sP').classList.remove('hidden')};
+  $('#sX').onclick=()=>m.classList.add('hidden');
+  $('#sGo').onclick=async()=>{const text=$('#sT').value.trim();if(!text&&!simg)return;m.classList.add('hidden');
+    const s={id:uid(),by:'me',name:S.profile.name,text,img:simg,t:Date.now(),bg:rnd(BG),views:0,reacts:[]};S.stories.push(s);saveStories();renderStories();
+    try{const r=await ai(`Mundo: ${S.world}. ${me()} publicou um story: "${text||'(uma foto)'}". Personagens conhecidas: ${cast()}.
+Algumas personagens (2 a 4, mais provável as de química alta ou rivais) respondem ao story por mensagem privada. ${STYLE} Língua: ${S.settings.lang}. Diz também quantas pessoas viram. JSON: {"views":int,"replies":[{"name":str,"text":str}]}`,{cache:false});
+      s.views=+r.views||0;
+      for(const x of (r.replies||[])){const c=charByName(x.name);if(!c)continue;s.reacts.push({name:c.name,text:x.text});
+        S.chats[c.id]=S.chats[c.id]||[];S.chats[c.id].push({me:false,text:x.text,story:text||'foto'});c.unread=(c.unread||0)+1;saveChat(c.id);
+        notify('story',c.name,'respondeu ao teu story: '+x.text,c.id)}
+      saveStories();saveMeta();badge();
+      if(s.reacts[0])toast(s.reacts[0].name,s.reacts[0].text,()=>{go('vMsg');openChat(charByName(s.reacts[0].name).id)});
+    }catch(e){}
+  };
+}
+function openStory(k,i){
+  const list=(groupsOfStories()[k]||[]);const s=list[i];const v=$('#sv');
+  if(!s){v.classList.add('hidden');renderStories();return}
+  s.seen=true;saveStories();v.classList.remove('hidden');
+  const mine=k==='me';
+  v.innerHTML=`<div class="box"><div class="bars">${list.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>
+<div class="top">${av(s.name)}<b>${esc(s.name)}</b><span style="opacity:.7">${ago(s.t)}</span><span class="sp"></span>${mine?`<button class="ghost" id="svAdd" style="color:#fff">+ Novo</button>`:''}<button class="x" id="svX" aria-label="Fechar">×</button></div>
+<div class="card" style="background:${s.img?'#000':s.bg}">${s.img?`<img src="${s.img}" alt="">`:''}${s.text?`<p>${esc(s.text)}</p>`:''}</div>
+<button class="nav l" id="svL" aria-label="Anterior"></button><button class="nav r" id="svR" aria-label="Seguinte"></button>
+<div class="foot">${mine?`<div class="reacts"><div>👁 ${fmt(s.views)} visualizações</div>${(s.reacts||[]).map(r=>`<div><b>${esc(r.name)}</b>: ${esc(r.text)}</div>`).join('')}</div>`:`<form id="svF"><input id="svI" maxlength="300" placeholder="Responder a ${esc(s.name.split(' ')[0])}…"><button class="btn">Enviar</button></form>`}</div></div>`;
+  $('#svX').onclick=()=>{v.classList.add('hidden');renderStories()};
+  $('#svL').onclick=()=>openStory(k,Math.max(0,i-1));
+  $('#svR').onclick=()=>openStory(k,i+1);
+  if(mine)$('#svAdd').onclick=()=>{v.classList.add('hidden');newStory()};
+  else $('#svF').onsubmit=e=>{e.preventDefault();const t=$('#svI').value.trim();if(!t)return;const c=charBy(k);v.classList.add('hidden');
+    if(c){go('vMsg');openChat(c.id,`(a responder ao teu story "${s.text}") ${t}`)}};
+}
+
+/* compose + reactions */
+async function shrink(file,max,q){const bmp=await createImageBitmap(file);const sc=Math.min(1,max/bmp.width);const c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return {url:c.toDataURL('image/jpeg',q),blob:await new Promise(r=>c.toBlob(r,'image/jpeg',q))}}
+let img=null,imgBlob=null;
+$('#cImg').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await shrink(f,900,.8);img=r.url;imgBlob=r.blob;
+  $('#cPrev').src=img;$('#cPrev').classList.remove('hidden');$('#cImgX').classList.remove('hidden');e.target.value=''};
+$('#cImgX').onclick=()=>{img=imgBlob=null;$('#cPrev').classList.add('hidden');$('#cImgX').classList.add('hidden')};
+
+const AUD={mista:'uma mistura realista de fãs, curiosos, alguns críticos e um ou outro troll leve',fas:'fãs entusiastas e apoiantes',criticos:'críticos exigentes e céticos, mas educados',celebs:'pessoas famosas deste mundo',haters:'haters e trolls (sem insultos graves nem discriminação)'};
+async function react(p,blob,viral){
+  const st=S.settings,n=Math.max(3,Math.min(20,+st.count||8));
+  const author=p.author?`${p.name} (@${p.handle}), uma personagem deste mundo`:me();
+  const prompt=`Rede social de roleplay. Mundo: ${S.world}. Gera a reação da audiência deste mundo a um post.
+${STYLE}
+Autor: ${author}.
+Personagens conhecidas que podem comentar (inclui 1 ou 2 delas, usando o @ delas, de acordo com a química): ${cast()}.
+Post: """${p.text||'(só foto)'}"""${p.img?'\nO post inclui uma foto.':''}
+Audiência: ${AUD[st.audience]||AUD.mista}.
+Modo viral: ${viral?'SIM — números enormes, o post rebenta':'não — números proporcionais aos seguidores do autor, com variação realista'}.
+Língua: ${st.lang}. Comentários variados com personalidades distintas.
+JSON: {"likes":int,"shares":int,"views":int,"newFollowers":int,"comments":[{"name":str,"handle":str,"text":str,"likes":int}]} com exatamente ${n} comentários.`;
+  const opts={};
+  if(blob){if(STANDALONE)opts.images=[blob];else try{const l=await sample.limits();if(l&&l.images)opts.images=[blob]}catch(e){}}
+  return ai(prompt,opts);
+}
+function applyReaction(p,r){
+  p.likes+=+r.likes||0;p.shares+=+r.shares||0;p.views+=+r.views||0;
+  const cms=(r.comments||[]).map(c=>({id:uid(),name:c.name,handle:String(c.handle||slug(c.name)).replace(/^@/,''),text:c.text,likes:+c.likes||0,replies:[]}));
+  p.comments.push(...cms);p.err=null;
+  if(!p.author){const g=+r.newFollowers||0;p.gained+=g;S.profile.followers+=g;
+    notify('like','',`${fmt(r.likes)} pessoas gostaram do teu post`,p.id);
+    if(g)notify('follow','',`${fmt(g)} novos seguidores`,p.id);
+    cms.slice(0,3).forEach(c=>notify('comment',c.name,c.text,p.id))}
+}
+$('#cPost').onclick=async()=>{
+  const text=$('#cText').value.trim();if(!text&&!img)return;
+  const p={id:uid(),t:Date.now(),text,img,likes:0,shares:0,views:0,gained:0,comments:[],liked:false,pending:true};
+  S.posts.unshift(p);$('#cText').value='';const blob=imgBlob;
+  img=imgBlob=null;$('#cPrev').classList.add('hidden');$('#cImgX').classList.add('hidden');
+  renderFeed();
+  try{if(!sample&&!STANDALONE)sample=await claude.use('sample');applyReaction(p,await react(p,blob,S.settings.viral))}catch(e){p.err=aiErr(e)}
+  p.pending=false;savePost(p);saveMeta();renderFeed();
+  if(!p.err&&people().length&&Math.random()<.6){const c=[...people()].sort((a,b)=>b.chem-a.chem+(Math.random()-.5)*60)[0];setTimeout(()=>dmFirst(c,p.text||'(uma foto)'),4000+Math.random()*6000)}
+};
+
+/* events */
+$('#cEv').onclick=()=>{
+  const m=$('#modal');m.classList.remove('hidden');
+  m.innerHTML=`<div class="in"><h3>Criar evento</h3><input id="eT" maxlength="80" placeholder="Nome: ex. festa no chalé 9, encontro no lago, baile"><p></p><textarea id="eD" rows="3" maxlength="500" placeholder="O que vai acontecer? Tema, regras, o que planeias…"></textarea><p></p><input id="eW" maxlength="60" placeholder="Quando: ex. sexta à noite, depois da fogueira"><p style="margin:10px 0 6px;font-weight:600;font-size:14px">Convidar</p><div class="picks">${people().map(c=>`<label><input type="checkbox" value="${c.id}" checked>${esc(c.name)}</label>`).join('')}</div><div class="crow"><span class="sp"></span><button class="ghost" id="eX" type="button">Cancelar</button><button class="btn" id="eOk" type="button">Criar</button></div></div>`;
+  $('#eX').onclick=()=>m.classList.add('hidden');
+  $('#eOk').onclick=async()=>{const title=$('#eT').value.trim();if(!title)return;
+    const inv=[...m.querySelectorAll('.picks input:checked')].map(i=>i.value);if(!inv.length)return;m.classList.add('hidden');
+    const p={id:uid(),t:Date.now(),text:'',img:null,likes:0,shares:0,views:0,gained:0,comments:[],liked:false,ev:{title,desc:$('#eD').value.trim(),when:$('#eW').value.trim(),inv,rsvp:[],scene:''}};
+    S.posts.unshift(p);savePost(p);renderFeed();
+    const g={id:uid(),name:'🎉 '+title,group:true,members:inv,topic:`É o grupo do evento "${title}" organizado por ${S.profile.name}: ${p.ev.desc} Quando: ${p.ev.when||'em breve'}.`};
+    S.chars.unshift(g);saveMeta();
+    try{const r=await ai(`Mundo: ${S.world}. ${me()} criou um evento: "${title}". Descrição: ${p.ev.desc||'—'}. Quando: ${p.ev.when||'em breve'}. Convidados: ${inv.map(charBy).map(c=>`${c.name} (${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')}.
+Cada convidado responde ao convite de forma coerente com a personalidade, a química e a vida dele (nem todos têm de ir). ${STYLE} Língua: ${S.settings.lang}. JSON: {"rsvps":[{"name":str,"status":"vai"|"talvez"|"naovai","text":str}]}`,{cache:false});
+      for(const x of (r.rsvps||[])){const c=charByName(x.name);if(!c||!inv.includes(c.id))continue;p.ev.rsvp.push({id:c.id,status:x.status,text:x.text});notify('comment',c.name,(x.status==='vai'?'vai ao teu evento: ':x.status==='naovai'?'não vai ao teu evento: ':'talvez vá ao teu evento: ')+x.text,p.id)}
+    }catch(e){p.err=aiErr(e)}
+    savePost(p);rerender();groupTurn(g,null,true);
+  };
+};
+async function runEvent(p){
+  const e=p.ev;if(e.busy||e.scene)return;e.busy=true;rerender();
+  const ppl=e.inv.map(charBy).filter(Boolean).map(c=>{const r=(e.rsvp||[]).find(x=>x.id===c.id);return `${c.name} (${ctxOf(c)}; química: ${chemTxt(c.chem)}; respondeu: ${r?r.status+' — '+r.text:'sem resposta'})`});
+  const gch=S.chars.find(c=>c.group&&c.name==='🎉 '+e.title);
+  const talk=gch?(S.chats[gch.id]||[]).filter(x=>!x.note&&!x.sys).slice(-12).map(x=>`${x.me?S.profile.name:x.from}: ${x.text}`).join('\n'):'';
+  try{const r=await ai(`Mundo: ${S.world}. O evento "${e.title}" organizado por ${me()} está a acontecer. Descrição: ${e.desc||'—'}. Quando: ${e.when||'agora'}.
+Convidados: ${ppl.join('; ')}. Quem disse que não ia pode não aparecer ou aparecer de surpresa.
+Conversa do grupo antes do evento: ${talk||'nenhuma'}.
+Escreve a cena do evento em segunda pessoa (tu = ${S.profile.name}), em ${S.settings.lang}, 180 a 280 palavras, como um capítulo envolvente: diálogos curtos, momentos com personagens específicas de acordo com a química (amizade, rivalidade, romance sem conteúdo explícito), um momento inesperado ou dramático, e um final que deixe pontas soltas. Todas as personagens são adultas.
+Depois diz como a química de cada personagem presente contigo mudou (delta entre -15 e 15, com o motivo em poucas palavras) e 1 a 3 posts que personagens publicam sobre o evento (estilo rede social: ${STYLE}).
+JSON: {"scene":str,"chem":[{"name":str,"delta":int,"why":str}],"posts":[{"name":str,"text":str}]}`,{cache:false,modelTier:'default'});
+    e.scene=r.scene||'';e.chem=[];
+    for(const x of (r.chem||[])){const c=charByName(x.name);if(!c)continue;const n=applyChem(c,x.delta,x.why);if(n)e.chem.push(c.name+': '+n);c.life=[...(c.life||[]),`Esteve no evento "${e.title}" de ${S.profile.name}: ${x.why||''}`].slice(-6)}
+    for(const x of (r.posts||[])){const c=charByName(x.name);if(!c)continue;
+      const q={id:uid(),t:Date.now(),author:c.id,name:c.name,handle:c.handle,text:x.text,img:null,likes:Math.round(50+Math.random()*900),shares:Math.round(Math.random()*60),views:Math.round(800+Math.random()*9000),gained:0,liked:false,comments:[]};
+      S.posts.unshift(q);savePost(q);notify('mention',c.name,x.text,q.id)}
+    p.ev.busy=false;p.t=p.t;
+  }catch(err){e.busy=false;p.err=aiErr(err)}
+  e.busy=false;savePost(p);saveMeta();rerender();
+}
+
+/* feed rendering */
+const IC={heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>',
+  cm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  rt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h10v6M7 7l3-3M7 7l3 3M17 17H7v-6M17 17l-3-3M17 17l-3 3"/></svg>',
+  views:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>'};
+const openPosts=new Set();
+function postHTML(p){
+  const a=p.author?{name:p.name,handle:p.handle}:S.profile;
+  const c=p.author&&charBy(p.author);
+  return `<article class="post ${openPosts.has(p.id)?'open':''}" data-id="${p.id}">
+<div class="ph">${av(a.name)}<div><div class="n">${esc(a.name)} ${c?`<span class="tag">${chemLbl(c.chem)}</span>`:''}</div><div class="h">@${esc(a.handle)} · ${ago(p.t)}</div></div></div>
+${p.text?`<div class="pt">${esc(p.text)}</div>`:''}${p.img?`<img src="${p.img}" alt="">`:''}${p.ev?evHTML(p):''}
+${p.pending?'<div class="load">A tua plateia está a reagir</div>':''}
+${p.err?`<div class="err">${esc(p.err)} <button class="ghost" data-a="more">Tentar de novo</button></div>`:''}
+<div class="acts"><button data-a="open" aria-label="Comentários">${IC.cm}${fmt(p.comments.length)}</button><button data-a="boost" aria-label="Partilhar">${IC.rt}${fmt(p.shares)}</button><button data-a="like" class="${p.liked?'on':''}" aria-label="Gostar">${IC.heart}${fmt(p.likes+(p.liked?1:0))}</button><span style="display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;padding:8px 10px">${IC.views.replace('<svg','<svg width="19" height="19"')}${fmt(p.views)}</span></div>
+${p.gained?`<div class="gain">+${fmt(p.gained)} seguidores com este post</div>`:''}
+<div class="cms">
+<form class="pc"><input maxlength="300" placeholder="Publica a tua resposta"><button class="btn">Responder</button></form>
+${p.comments.map(commentHTML).join('')}
+<div class="more"><button class="ghost" data-a="more">Mais comentários</button>${!p.author?`<button class="ghost" data-a="del">Apagar post</button>`:''}</div>
+</div></article>`}
+function evHTML(p){const e=p.ev;const st={vai:'y',talvez:'',naovai:'n'};
+  return `<div class="ev"><div class="hd"><small>Evento · ${esc(e.when||'em breve')}</small><b>${esc(e.title)}</b></div><div class="bd">${esc(e.desc)}
+<div class="rs">${e.inv.map(id=>{const c=charBy(id),r=(e.rsvp||[]).find(x=>x.id===id);return c?`<span class="${r?st[r.status]||'':''}" title="${esc(r?r.text:'')}">${esc(c.name.split(' ')[0])} · ${r?(r.status==='vai'?'vai':r.status==='naovai'?'não vai':'talvez'):'…'}</span>`:''}).join('')}</div></div>
+${e.scene?`<div class="sc">${esc(e.scene)}</div>${(e.chem||[]).length?`<div class="ch">${e.chem.map(x=>esc(x)).join('<br>')}</div>`:''}`:`<div class="go"><button class="btn" data-a="evgo" ${e.busy?'disabled':''}>${e.busy?'A acontecer…':'Começar evento'}</button></div>`}</div>`}
+function commentHTML(c){
+  return `<div class="cm" data-c="${c.id}">${av(c.name)}<div class="b"><div class="n">${esc(c.name)} <span>@${esc(c.handle)}</span></div><div class="t">${esc(c.text)}</div>
+<div class="a"><span>♥ ${fmt(c.likes)}</span>${c.me?'':'<button data-a="reply">Responder</button>'}</div>
+${c.replies.length?`<div class="rep">${c.replies.map(r=>`<div class="cm" style="border:0;padding:6px 0">${av(r.name)}<div class="b"><div class="n">${esc(r.name)}${r.handle?` <span>@${esc(r.handle)}</span>`:''}</div><div class="t">${esc(r.text)}</div></div></div>`).join('')}</div>`:''}
+<form class="rbox hidden"><input maxlength="300" placeholder="Responde a ${esc(c.name)}"><button class="btn">Enviar</button></form>
+</div></div>`}
+function renderFeed(){
+  $('#feed').innerHTML=S.posts.length?S.posts.map(postHTML).join(''):'<div class="empty">Ainda não há nada aqui. Publica o teu primeiro post ou carrega em "Ver posts novos".</div>'}
+function rerender(){if(view==='vFeed')renderFeed();if(view==='vProf')renderMyPosts()}
+
+async function postClick(e){
+  const b=e.target.closest('button');if(!b)return;
+  const art=b.closest('.post');if(!art)return;const p=S.posts.find(x=>x.id===art.dataset.id);if(!p)return;
+  const a=b.dataset.a;
+  if(a==='open'){openPosts.has(p.id)?openPosts.delete(p.id):openPosts.add(p.id);art.classList.toggle('open');return}
+  if(a==='like'){p.liked=!p.liked;savePost(p);rerender();return}
+  if(a==='evgo'){runEvent(p);return}
+  if(a==='del'){S.posts=S.posts.filter(x=>x!==p);S.profile.followers=Math.max(0,S.profile.followers-p.gained);del('post_'+p.id);saveMeta();rerender();return}
+  if(a==='reply'){const f=b.closest('.b').querySelector('.rbox');f.classList.toggle('hidden');f.querySelector('input').focus();return}
+  if(a==='more'||a==='boost'){
+    b.disabled=true;
+    try{applyReaction(p,await react(p,null,a==='boost'||S.settings.viral))}catch(err){p.err=aiErr(err)}
+    openPosts.add(p.id);savePost(p);saveMeta();rerender();
+  }
+}
+async function postSubmit(e){e.preventDefault();
+  const f=e.target,inp=f.querySelector('input'),txt=inp.value.trim();if(!txt)return;
+  const p=S.posts.find(x=>x.id===f.closest('.post').dataset.id);if(!p)return;inp.value='';
+  if(f.classList.contains('pc')){
+    const mc={id:uid(),name:S.profile.name,handle:S.profile.handle,text:txt,likes:0,replies:[],me:true};p.comments.unshift(mc);rerender();
+    const ch=p.author&&charBy(p.author);
+    if(ch){try{const r=await ai(`Mundo: ${S.world}. ${STYLE} És ${ch.name} (@${ch.handle}); ${ch.desc}. Química com ${S.profile.name}: ${chemTxt(ch.chem)}. Publicaste: "${p.text}". ${S.profile.name} comentou: "${txt}". Responde ao comentário, curto. Língua: ${S.settings.lang}. JSON: {"text":str}`,{cache:false});
+      mc.replies.push({name:ch.name,handle:ch.handle,text:r.text});mc.likes+=1;notify('comment',ch.name,'respondeu-te: '+r.text,p.id)}catch(err){}}
+    else{mc.likes=Math.floor(Math.random()*40)}
+    savePost(p);rerender();return}
+  const c=p.comments.find(x=>x.id===f.closest('.cm').dataset.c);
+  c.replies.push({name:S.profile.name,handle:S.profile.handle,text:txt});rerender();
+  try{const ch=charByName(c.name);const r=await ai(`Mundo: ${S.world}. ${STYLE} És ${c.name} (@${c.handle})${ch?'; '+ch.desc+'; química com '+S.profile.name+': '+chemTxt(ch.chem):''}. Comentaste: "${c.text}" num post: "${p.text}". ${S.profile.name} respondeu-te: "${txt}". Responde curto, na tua personalidade. Língua: ${S.settings.lang}. JSON: {"text":str}`,{cache:false});
+    c.replies.push({name:c.name,handle:c.handle,text:r.text});c.likes+=1+Math.floor(Math.random()*5);notify('comment',c.name,'respondeu-te: '+r.text,p.id)}catch(err){}
+  savePost(p);rerender()}
+$('#feed').onclick=postClick;$('#feed').onsubmit=postSubmit;
+$('#myPosts').onclick=postClick;$('#myPosts').onsubmit=postSubmit;
+
+/* explore */
+function renderExplore(){
+  $('#explore').innerHTML=S.explore.length?S.explore.map((x,i)=>`<article class="post"><div class="ph">${av(x.name)}<div><div class="n">${esc(x.name)}</div><div class="h">@${esc(x.handle)}</div></div></div><div class="pt">${esc(x.text)}</div><div class="acts"><button data-i="${i}" data-a="like" class="${x.liked?'on':''}">${IC.heart}${fmt(x.likes+(x.liked?1:0))}</button><button data-i="${i}" data-a="follow">${x.followed?'A seguir':'Seguir'}</button><button data-i="${i}" data-a="dm">${IC.cm}Mensagem</button></div></article>`).join(''):'<div class="empty">Pesquisa um tema ou carrega em Procurar para ver o que está em alta.</div>'}
+$('#eGen').onclick=async()=>{const b=$('#eGen');b.disabled=true;b.textContent='…';
+  try{const r=await ai(`Gera 8 posts em alta numa rede social deste mundo: ${S.world}. Autores variados que vivem neste mundo (podes incluir 1 ou 2 destas personagens: ${people().map(c=>c.name).join(', ')}). ${STYLE} Língua: ${S.settings.lang}. Tema: ${$('#eTopic').value.trim()||'o que está a dar agora'}. JSON: {"posts":[{"name":str,"handle":str,"bio":str,"text":str,"likes":int}]}`,{cache:false});
+    S.explore=(r.posts||[]).map(x=>({...x,handle:String(x.handle||slug(x.name)).replace(/^@/,'')}));saveMeta()}catch(e){$('#explore').innerHTML=`<div class="err" style="padding:14px">${esc(aiErr(e))}</div>`}
+  b.disabled=false;b.textContent='Procurar';renderExplore()};
+$('#explore').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.explore[+b.dataset.i];if(!x)return;
+  if(b.dataset.a==='like')x.liked=!x.liked;
+  if(b.dataset.a==='follow'){x.followed=!x.followed;S.profile.following+=x.followed?1:-1}
+  if(b.dataset.a==='dm'){let c=charByName(x.name);if(!c){c={id:uid(),name:x.name,handle:x.handle,desc:(x.bio||'')+' Publicou: '+x.text,chem:50};S.chars.unshift(c)}saveMeta();go('vMsg');openChat(c.id);return}
+  saveMeta();renderExplore()};
+
+/* notifications */
+const NIC={like:'❤️',follow:'👤',comment:'💬',mention:'@',story:'⭕',dm:'✉️',group:'👥'};
+function renderNots(){
+  $('#nots').innerHTML=S.notifs.length?S.notifs.map(n=>`<button class="nt ${n.t>S.seen?'unr':''}" data-id="${n.id}"><div class="ic">${NIC[n.type]||'•'}</div>${n.name?av(n.name):''}<div class="b"><div>${n.name?`<b>${esc(n.name)}</b> `:''}${n.type==='mention'?'mencionou-te':n.type==='dm'?'enviou-te uma mensagem':n.type==='group'?'escreveu no grupo':''}</div><div class="t">${esc(n.text)}</div><div class="tm">${ago(n.t)}</div></div></button>`).join(''):'<div class="empty">Sem notificações por agora.</div>'}
+$('#nots').onclick=e=>{const b=e.target.closest('.nt');if(!b)return;const n=S.notifs.find(x=>x.id===b.dataset.id);if(!n)return;
+  if(n.type==='dm'||n.type==='story'||n.type==='group'){if(charBy(n.ref)){go('vMsg');openChat(n.ref)}return}
+  if(n.ref&&S.posts.some(p=>p.id===n.ref)){openPosts.add(n.ref);go('vFeed');setTimeout(()=>document.querySelector(`.post[data-id="${n.ref}"]`)?.scrollIntoView({block:'center'}),50)}};
+
+/* messages */
+let formOpen='';
+function renderChats(){
+  $('#chatView').classList.add('hidden');$('#chatList').classList.remove('hidden');
+  const ps=people();
+  const list=[...S.chars].sort((a,b)=>{const la=(S.chats[a.id]||[]).length?1:0,lb=(S.chats[b.id]||[]).length?1:0;return lb-la||(b.unread||0)-(a.unread||0)});
+  $('#chatList').innerHTML=`<div class="vh">Mensagens<span class="sp"></span><button class="ghost" data-f="char">+ Personagem</button><button class="ghost" data-f="group">+ Grupo</button></div>
+<div class="forms ${formOpen==='char'?'on':''}" id="fChar"><label for="nN">Nome</label><input id="nN" maxlength="40"><label for="nD">Personalidade e relação contigo</label><textarea id="nD" rows="2" maxlength="400" placeholder="Ex.: ex-namorado que voltou à cidade, ciumento, charmoso"></textarea><p style="margin:10px 0 0"><button class="btn" id="nAdd" type="button">Criar</button></p></div>
+<div class="forms ${formOpen==='group'?'on':''}" id="fGroup"><label for="gN">Nome do grupo</label><input id="gN" maxlength="40" placeholder="Ex.: bastidores 🎬"><label>Membros</label><div class="picks">${ps.map(c=>`<label><input type="checkbox" value="${c.id}">${esc(c.name)}</label>`).join('')}</div><p style="margin:10px 0 0"><button class="btn" id="gAdd" type="button">Criar grupo</button></p></div>`+
+  list.map(c=>{const m=(S.chats[c.id]||[]).filter(x=>!x.note&&!x.sys).slice(-1)[0];
+    const pic=c.group?`<div class="gav">${(c.members||[]).slice(0,2).map(id=>av((charBy(id)||{}).name||'?')).join('')}</div>`:av(c.name);
+    const sub=m?(m.me?'Tu: ':(c.group&&m.from?m.from.split(' ')[0]+': ':''))+m.text:(c.group?(c.members||[]).map(id=>(charBy(id)||{}).name).filter(Boolean).join(', '):'@'+c.handle);
+    return `<button class="ci" data-id="${c.id}">${pic}<div style="flex:1"><div class="n">${esc(c.name)} ${!c.group?`<span class="tag">${chemLbl(c.chem)}</span>`:''}</div><div class="d">${esc(sub)}</div></div>${c.unread?`<span class="u">${c.unread}</span>`:''}</button>`}).join('');
+  $('#nAdd').onclick=()=>{const n=$('#nN').value.trim();if(!n)return;const c={id:uid(),name:n,handle:slug(n),desc:$('#nD').value.trim(),chem:50};S.chars.unshift(c);formOpen='';saveMeta();renderChats();dmFirst(c)};
+  $('#gAdd').onclick=()=>{const ids=[...document.querySelectorAll('#fGroup input:checked')].map(i=>i.value);if(ids.length<2)return;
+    const g={id:uid(),name:$('#gN').value.trim()||ids.map(id=>charBy(id).name.split(' ')[0]).join(', '),group:true,members:ids};S.chars.unshift(g);formOpen='';saveMeta();renderChats();groupTurn(g,null,true)};
+  badge();
+}
+$('#chatList').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){formOpen=formOpen===f.dataset.f?'':f.dataset.f;renderChats();return}
+  const b=e.target.closest('.ci');if(b)openChat(b.dataset.id)});
+
+async function dmFirst(c,ctx){
+  try{const r=await ai(`Mundo: ${S.world}. És ${c.name}. Quem és: ${ctxOf(c)}. Falas com ${me()}. Química: ${chemTxt(c.chem??50)}. ${STYLE}
+${ctx?'Acabaste de ver este post dele/dela: "'+ctx+'". ':''}Toma a iniciativa e manda a PRIMEIRA mensagem direta, natural, com um motivo concreto para falar, coerente com o mundo. Língua: ${S.settings.lang}. JSON: {"text":str}`,{cache:false,modelTier:'default'});
+    S.chats[c.id]=S.chats[c.id]||[];S.chats[c.id].push({me:false,text:r.text});c.unread=(c.unread||0)+1;saveChat(c.id);saveMeta();
+    notify('dm',c.name,r.text,c.id);
+    if(openId===c.id)drawChat();else{if(view==='vMsg'&&!openId)renderChats();toast(c.name,r.text,()=>{go('vMsg');openChat(c.id)})}
+  }catch(e){}
+}
+async function groupTurn(g,userText,opening){
+  const mem=(g.members||[]).map(charBy).filter(Boolean);if(!mem.length)return;
+  const hist=(S.chats[g.id]||[]).filter(x=>!x.note&&!x.sys).slice(-24).map(x=>`${x.me?S.profile.name:x.from}: ${x.text}`).join('\n');
+  try{const r=await ai(`Mundo: ${S.world}. Chat de grupo "${g.name}" numa rede social deste mundo.${g.topic?' '+g.topic:''} Membros: ${mem.map(c=>`${c.name} (${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')} e ${me()}.
+${opening?'O grupo acabou de ser criado. Um ou dois membros começam a conversa de forma natural.':'Responde à última mensagem. Responde quem faz sentido (1 a 4 mensagens, podem reagir entre si também, nem todos precisam de falar).'}
+${STYLE} Língua: ${S.settings.lang}.
+Conversa:
+${hist||'(vazia)'}
+JSON: {"messages":[{"from":str,"text":str}]}`,{cache:false,modelTier:'default'});
+    S.chats[g.id]=S.chats[g.id]||[];
+    for(const m of (r.messages||[])){const c=charByName(m.from);S.chats[g.id].push({me:false,from:c?c.name:m.from,text:m.text})}
+    if(openId!==g.id){g.unread=(g.unread||0)+(r.messages||[]).length;const m=(r.messages||[])[0];if(m){notify('group',m.from,m.text,g.id);toast(g.name,m.from+': '+m.text,()=>{go('vMsg');openChat(g.id)})}}
+    saveChat(g.id);saveMeta();badge();if(openId===g.id)drawChat();else if(view==='vMsg'&&!openId)renderChats();
+  }catch(e){S.chats[g.id]=S.chats[g.id]||[];if(openId===g.id){S.chats[g.id].push({me:false,from:'',text:aiErr(e),sys:true});drawChat()}}
+}
+async function dmTurn(c){
+  const hist=S.chats[c.id].filter(x=>!x.note&&!x.sys).slice(-24).map(x=>`${x.me?S.profile.name:c.name}: ${x.story?'(resposta ao story "'+x.story+'") ':''}${x.text}`).join('\n');
+  try{const r=await ai(`Mundo: ${S.world}. Estás a trocar mensagens diretas numa rede social deste mundo. És ${c.name}. Quem és: ${ctxOf(c)}. Falas com ${me()}. Faz a história avançar: propõe planos, encontros, missões, conta o que te está a acontecer, cria tensão quando faz sentido, lembra-te do que já aconteceu entre vocês. A tua química com esta pessoa neste momento: ${chemTxt(c.chem)} — o teu tom tem de refletir isto. ${STYLE} Às vezes manda duas mensagens seguidas separadas por "||". Língua: ${S.settings.lang}.
+Conversa:
+${hist}
+Avalia também como a última mensagem de ${S.profile.name} mexeu contigo: "chemDelta" entre -8 e 8 (0 se nada mudou; sobe com gestos de carinho, coragem, humor que te toca; desce com grosseria, indiferença, mentiras) e "why" com 2 a 5 palavras.
+JSON: {"text":str,"chemDelta":int,"why":str}`,{cache:false,modelTier:'default'});
+    for(const t of String(r.text||'').split('||').map(s=>s.trim()).filter(Boolean))S.chats[c.id].push({me:false,text:t});
+    applyChem(c,r.chemDelta,r.why);if(openId===c.id){const ch=$('#chemR');if(ch){ch.value=c.chem;$('#chemL').textContent=chemLbl(c.chem)}}}catch(e){S.chats[c.id].push({me:false,text:aiErr(e),sys:true})}
+  saveChat(c.id);if(openId===c.id)drawChat();else{c.unread=(c.unread||0)+1;saveMeta();badge()}
+  c.sinceMem=(c.sinceMem||0)+1;if(c.sinceMem>=4){c.sinceMem=0;memUpdate(c,hist)}
+}
+let openId=null;
+function drawChat(){
+  const c=charBy(openId),m=$('#msgs');if(!c||!m)return;let last='';
+  m.innerHTML=(S.chats[c.id]||[]).filter(x=>!x.sys||x===S.chats[c.id].at(-1)).map(x=>{let h='';
+    if(x.note)return `<div class="note">${esc(x.note)}</div>`;
+    if(c.group&&!x.me&&x.from&&x.from!==last)h+=`<div class="who">${esc(x.from)}</div>`;last=x.me?'':x.from;
+    return h+`<div class="m ${x.me?'me':'them'}">${x.story?`<span class="sr">${x.me?'Respondeste ao story':'Respondeu ao teu story'}</span>`:''}${esc(x.text)}</div>`}).join('');
+  m.scrollTop=m.scrollHeight}
+function openChat(id,prefill){
+  const c=charBy(id);if(!c)return;S.chats[id]=S.chats[id]||[];openId=id;
+  if(c.unread){c.unread=0;saveMeta();badge()}
+  $('#chatList').classList.add('hidden');const v=$('#chatView');v.classList.remove('hidden');
+  const sub=c.group?(c.members||[]).map(i=>(charBy(i)||{}).name).filter(Boolean).join(', '):'@'+c.handle;
+  v.innerHTML=`<div class="chead"><button class="ghost" id="back" aria-label="Voltar">←</button>${c.group?`<div class="gav">${(c.members||[]).slice(0,2).map(i=>av((charBy(i)||{}).name||'?')).join('')}</div>`:av(c.name)}<div style="flex:1"><div style="font-weight:700">${esc(c.name)}</div><div style="color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</div></div><button class="ghost" id="clr">Limpar</button></div>
+${c.group?'':`<div class="chem"><label for="chemR">Química</label><input type="range" id="chemR" min="0" max="100" value="${c.chem}"><b id="chemL">${chemLbl(c.chem)}</b></div>`}
+<div class="msgs" id="msgs"></div><form class="mbox" id="mf"><input id="mi" maxlength="1000" placeholder="Escreve uma mensagem"><button class="btn">Enviar</button></form>`;
+  drawChat();
+  $('#back').onclick=()=>{openId=null;renderChats()};
+  $('#clr').onclick=()=>{S.chats[id]=[];saveChat(id);drawChat()};
+  if(!c.group){$('#chemR').oninput=()=>{$('#chemL').textContent=chemLbl(+$('#chemR').value)};$('#chemR').onchange=()=>{c.chem=+$('#chemR').value;saveMeta()}}
+  const send=async t=>{const story=t.startsWith('(a responder ao teu story');
+    S.chats[id].push(story?{me:true,text:t.replace(/^\(a responder ao teu story "(.*?)"\) /,''),story:t.match(/"(.*?)"/)?.[1]||''}:{me:true,text:t});saveChat(id);drawChat();
+    const ty=document.createElement('div');ty.className='m them';ty.textContent='a escrever…';$('#msgs').append(ty);$('#msgs').scrollTop=1e9;
+    if(c.group)await groupTurn(c,t);else await dmTurn(c)};
+  $('#mf').onsubmit=e=>{e.preventDefault();const t=$('#mi').value.trim();if(!t)return;$('#mi').value='';send(t)};
+  if(prefill)send(prefill);
+}
+const _go=go;
+
+/* profile */
+function renderMyPosts(){const mine=S.posts.filter(p=>!p.author);
+  $('#myPosts').innerHTML=mine.length?mine.map(postHTML).join(''):'<div class="empty">Ainda sem posts.</div>'}
+function renderProf(){
+  const p=S.profile,st=S.settings,likes=S.posts.filter(x=>!x.author).reduce((a,x)=>a+x.likes,0);
+  $('#prof').innerHTML=`<div class="ptop">${av(p.name)}<button class="ghost" id="edT" type="button">Editar perfil</button></div>
+<h2>${esc(p.name)}</h2><div class="h">@${esc(p.handle)}</div>${p.role?`<span class="role">${esc(p.role)}</span>`:''}
+<p style="margin:10px 0 0">${esc(p.bio)}</p>
+<div class="fl"><span><b>${fmt(p.following)}</b> a seguir</span><span><b>${fmt(p.followers)}</b> seguidores</span><span><b>${fmt(likes)}</b> likes</span></div>
+<details class="set" id="dEd"><summary>Editar perfil</summary>
+<label for="pN">Nome</label><input id="pN" value="${esc(p.name)}"><label for="pH">@utilizador</label><input id="pH" value="${esc(p.handle)}">
+<label for="pA">Idade</label><input id="pA" type="number" min="18" max="99" value="${p.age||18}"><label for="pRo">Papel</label><input id="pRo" value="${esc(p.role||'')}">
+<label for="pT">Tema</label><input id="pT" value="${esc(p.niche)}"><label for="pB">Bio</label><textarea id="pB" rows="2">${esc(p.bio)}</textarea>
+<label for="pF">Seguidores</label><input id="pF" type="number" min="0" value="${p.followers}">
+<p style="margin:12px 0 0"><button class="btn" id="pS" type="button">Guardar</button></p><div id="pMsg" style="font-size:14px;color:var(--acc2);margin-top:6px"></div></details>
+<details class="set"><summary>Premium</summary>
+<div class="tog"><label for="sV" style="margin:0">Modo viral em todos os posts</label><input type="checkbox" id="sV" ${st.viral?'checked':''}></div>
+<div class="tog"><label for="sQ" style="margin:0">Química muda sozinha com o que dizes</label><input type="checkbox" id="sQ" ${st.autoChem!==false?'checked':''}></div>
+<label for="sA">Tipo de audiência</label><select id="sA">${Object.entries({mista:'Mista (realista)',fas:'Só fãs',criticos:'Críticos',celebs:'Famosos',haters:'Haters'}).map(([k,v])=>`<option value="${k}" ${st.audience===k?'selected':''}>${v}</option>`).join('')}</select>
+<label for="sC">Comentários por post: <span id="sCv">${st.count}</span></label><input type="range" id="sC" min="3" max="20" value="${st.count}" style="padding:0">
+<label for="sL">Língua</label><input id="sL" value="${esc(st.lang)}"></details>
+<details class="set"><summary>Mundo</summary><label for="wP">Mundos famosos</label><select id="wP"><option value="">Escolher…</option><option value="pj">Percy Jackson</option><option value="hp">Harry Potter</option><option value="hg">Os Jogos da Fome</option><option value="br">Bridgerton</option></select><label for="wW">Onde estás a jogar</label><textarea id="wW" rows="2">${esc(S.world)}</textarea>
+<p style="margin:10px 0 0"><button class="btn" id="wS" type="button">Mudar de mundo</button></p>
+<div style="font-size:13px;color:var(--mute);margin-top:6px">Troca o elenco pelas personagens do novo mundo.</div><div id="wMsg" style="font-size:14px;color:var(--acc2);margin-top:6px"></div></details>
+<details class="set"><summary>Conta</summary>${STANDALONE?`<div style="font-size:14px;color:var(--mute);margin-top:4px">Versão independente: o progresso fica guardado neste browser.</div><p><button class="btn" id="kSv" type="button">Ligar a IA</button> <button class="ghost" id="exB" type="button">Exportar progresso</button> <label class="ghost" for="imF" style="cursor:pointer;display:inline-block">Importar</label><input id="imF" type="file" accept=".json" class="hidden"></p>`:`<div style="font-size:14px;color:var(--mute);margin-top:4px">O teu progresso fica guardado na tua conta e abre em qualquer dispositivo.</div><p><button class="ghost" id="exB" type="button">Copiar progresso (para levar para a versão independente)</button></p>`}<p><button class="ghost" id="pR" type="button">Apagar tudo e recomeçar</button></p></details>
+<div class="ptabs"><b>Posts</b></div>`;
+  renderMyPosts();
+  if(STANDALONE){$('#kSv').onclick=()=>askKey();
+    $('#imF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{Object.assign(S,JSON.parse(await f.text()));lsSave();start()}catch(err){}};}
+  $('#exB').onclick=async e=>{const data=JSON.stringify(S);
+    if(STANDALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='plateia-progresso.json';a.click()}
+    else{try{await navigator.clipboard.writeText(data);e.target.textContent='Copiado. Cola num ficheiro plateia-progresso.json'}catch(err){e.target.textContent='Não foi possível copiar'}}};
+  $('#edT').onclick=()=>{$('#dEd').open=true;$('#pN').focus()};
+  const ss=()=>{st.viral=$('#sV').checked;st.autoChem=$('#sQ').checked;st.audience=$('#sA').value;st.count=+$('#sC').value;st.lang=$('#sL').value.trim()||'português de Portugal';$('#sCv').textContent=st.count;saveMeta()};
+  ['#sV','#sQ','#sA','#sC','#sL'].forEach(s=>$(s).onchange=ss);$('#sC').oninput=()=>$('#sCv').textContent=$('#sC').value;
+  $('#pS').onclick=()=>{Object.assign(p,{name:$('#pN').value.trim()||p.name,handle:$('#pH').value.trim().replace(/^@/,'')||p.handle,age:Math.min(99,Math.max(18,Math.round(+$('#pA').value||18))),role:$('#pRo').value.trim(),niche:$('#pT').value.trim(),bio:$('#pB').value.trim(),followers:Math.max(0,+$('#pF').value||0)});saveMeta();$('#meAv').innerHTML=av(p.name);renderProf()};
+  $('#wP').onchange=()=>{const pr=PRESETS[$('#wP').value];if(pr)$('#wW').value=pr.world.replaceAll('{AGE}',p.age||18)};
+  $('#wS').onclick=async()=>{const w=$('#wW').value.trim();if(!w)return;const b=$('#wS');b.disabled=true;b.textContent='A preparar…';
+    const pr=Object.values(PRESETS).find(x=>x.world.replaceAll('{AGE}',p.age||18)===w);
+    try{const nc=pr?pr.chars.map(c=>({...c,id:uid(),chem:50})):await makeChars(w,p.name);S.world=w;S.chars=nc;S.explore=[];S.lastCP=0;S.lastST=0;saveMeta();
+      nc.slice(0,2).forEach((c,i)=>setTimeout(()=>dmFirst(c),1500+i*4000));$('#wMsg').textContent='Mundo alterado.'}catch(e){$('#wMsg').textContent=aiErr(e)}
+    b.disabled=false;b.textContent='Mudar de mundo'};
+  let arm=false;$('#pR').onclick=e=>{if(!arm){arm=true;e.target.textContent='Confirmar: apagar tudo';return}
+    S.posts.forEach(x=>del('post_'+x.id));Object.keys(S.chats).forEach(k=>del('chat_'+k));['meta','notifs','stories'].forEach(del);
+    Object.assign(S,{profile:null,posts:[],chats:{},explore:[],notifs:[],stories:[],seen:0,lastCP:0,lastST:0,chars:DEFAULT_CHARS.map(c=>({...c}))});lsSave();
+    for(const s of VIEWS)$('#'+s).classList.add('hidden');start()};
+}
+
+/* keep the world alive while the app is open */
+setInterval(()=>{if(S.profile&&document.visibilityState==='visible'){
+  if(Math.random()<.35&&people().length){const c=[...people()].sort((a,b)=>b.chem-a.chem+(Math.random()-.5)*70)[0];if(openId!==c.id)dmFirst(c)}
+  else autoWorld()}},6*60e3);
+
+boot();
+}
+</script>
+</body>
+</html>
