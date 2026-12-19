@@ -437,7 +437,7 @@ async function ai(prompt,opts={}){
   throw {message:'indisponível'};
 }
 const aiErr=e=>e&&e.code==='no_key'?'Falta ligar a IA (Perfil → Conta → Ligar a IA).':e&&e.code==='api'?'A API recusou o pedido ('+e.status+'). Verifica a ligação em Perfil → Conta → Ligar a IA.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espera um pouco.':e&&e.code==='not_granted'?'Permissão não concedida.':'Falhou. Tenta de novo.';
-const STYLE='Escreve como uma pessoa real escreve numa rede social: frases curtas, minúsculas às vezes, gíria, abreviações, emojis só de vez em quando, nada de frases perfeitas nem tom de assistente, nunca listas, nunca "Claro!" ou "Que interessante". Nunca reveles que és uma IA nem saias da personagem. Todas as personagens são adultas.';
+const STYLE='Escreve como uma pessoa real escreve numa rede social: frases curtas, minúsculas às vezes, gíria, abreviações, emojis só de vez em quando, nada de frases perfeitas nem tom de assistente, nunca listas, nunca "Claro!" ou "Que interessante". Nunca reveles que és uma IA nem saias da personagem. Todas as personagens são adultas. Soa humano: mensagens curtas e específicas, reage a algo concreto do que foi dito, tem opinião, hesita, discorda, provoca ou fica em silêncio quando faz sentido. Evita travessões, frases de efeito, fórmulas ("Que fixe!", "Adorei!"), explicar emoções e terminar com pergunta todas as vezes. Mantém o tom e o jeito de falar próprios da personagem.';
 const chemTxt=v=>v<15?'frio, distante, até um pouco hostil':v<35?'cordial mas reservado':v<55?'amigável e à vontade':v<75?'próximo, cúmplice, com algum flirt subtil':v<90?'claramente atraído, flirt aberto e carinhoso':'apaixonado e muito ligado, romântico (sem conteúdo explícito)';
 function applyChem(c,d,why){d=Math.max(-20,Math.min(20,Math.round(+d||0)));if(!d||S.settings.autoChem===false||c.group)return '';
   c.chem=Math.max(0,Math.min(100,(c.chem??50)+d));const n=`${d>0?'💫 Química +':'💔 Química '}${d} · ${chemLbl(c.chem)}${why?' — '+why:''}`;
@@ -447,7 +447,7 @@ const me=()=>`${S.profile.name} (@${S.profile.handle}), ${S.profile.age?S.profil
 const people=()=>S.chars.filter(c=>!c.group);
 const charBy=id=>S.chars.find(c=>c.id===id);
 const charByName=n=>people().find(c=>c.name.toLowerCase()===String(n||'').toLowerCase());
-const ctxOf=c=>`${c.desc}${c.life&&c.life.length?' Vida recente: '+c.life.slice(-3).join(' '):''}${c.mem?' Relação com '+S.profile.name+' até agora: '+c.mem:''}`;
+const ctxOf=c=>`${c.desc}${c.speech?' Fala assim: '+c.speech+'.':''}${c.rel?' Tipo de relação com '+S.profile.name+' (definido pelo jogador, respeita-o): '+c.rel+'.':''}${c.life&&c.life.length?' Vida recente: '+c.life.slice(-3).join(' '):''}${c.mem?' Relação com '+S.profile.name+' até agora: '+c.mem:''}`;
 const cast=()=>{const a=people(),b=a.length>10?[...a].sort(()=>Math.random()-.5):a;return b.slice(0,10).map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')};
 async function memUpdate(c,hist){
   try{const r=await ai(`Resume em no máximo 70 palavras, na terceira pessoa, a relação entre ${c.name} e ${S.profile.name} até agora (o que aconteceu, segredos, promessas, tensões, em que ponto estão) e como ${c.name} está a evoluir como pessoa. Memória anterior: ${c.mem||'nenhuma'}.
@@ -802,7 +802,34 @@ function renderChats(){
 $('#chatList').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){formOpen=formOpen===f.dataset.f?'':f.dataset.f;renderChats();return}
   const b=e.target.closest('.ci');if(b)openChat(b.dataset.id)});
 
+const RELS={'amigo/a':50,'melhor amigo/a':62,'crush':75,'namorado/a':92,'ex':35,'rival':20,'inimigo/a':5,'família':55,'colega':45,'mentor/a':50,'fã':58,'desconhecido/a':30};
+function editChar(c){
+  const isNew=!c;c=c||{id:uid(),name:'',handle:'',desc:'',chem:50,proactive:true};
+  const m=$('#modal');m.classList.remove('hidden');
+  const known=c.rel&&RELS[c.rel]!==undefined;
+  m.innerHTML=`<div class="in" style="max-height:90vh;overflow:auto"><h3>${isNew?'Nova personagem':'Editar '+esc(c.name)}</h3>
+<label for="ecN">Nome</label><input id="ecN" maxlength="60" value="${esc(c.name)}">
+<label for="ecH">@utilizador</label><input id="ecH" maxlength="30" value="${esc(c.handle)}">
+<label for="ecD">Personalidade</label><textarea id="ecD" rows="4" maxlength="1200" placeholder="Como é, o que quer, o que esconde, o que a irrita…">${esc(c.desc)}</textarea>
+<label for="ecS">Como fala (opcional)</label><input id="ecS" maxlength="200" value="${esc(c.speech||'')}" placeholder="Ex.: sarcástico, mensagens curtas, nunca usa emojis">
+<label for="ecR">Tipo de relação contigo</label><select id="ecR"><option value="">Sem definir</option>${Object.keys(RELS).map(k=>`<option ${c.rel===k?'selected':''}>${k}</option>`).join('')}<option value="__o" ${c.rel&&!known?'selected':''}>Outro…</option></select>
+<input id="ecRo" maxlength="120" class="${c.rel&&!known?'':'hidden'}" style="margin-top:6px" value="${c.rel&&!known?esc(c.rel):''}" placeholder="Ex.: ex-namorado que ainda gosta de mim">
+<label for="ecC">Química: <b id="ecCl">${chemLbl(c.chem??50)}</b></label><input id="ecC" type="range" min="0" max="100" value="${c.chem??50}" style="padding:0">
+<label for="ecM">O que ela sabe e lembra de ti (opcional)</label><textarea id="ecM" rows="2" maxlength="600">${esc(c.mem||'')}</textarea>
+<div class="tog"><label for="ecP" style="margin:0">Pode mandar mensagem primeiro</label><input type="checkbox" id="ecP" ${c.proactive===false?'':'checked'}></div>
+<p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ecSv" type="button">Guardar</button><button class="ghost" id="ecX" type="button">Cancelar</button>${isNew?'':'<button class="ghost" id="ecDel" type="button" style="margin-left:auto;color:var(--heart)">Apagar</button>'}</p></div>`;
+  const done=()=>{m.classList.add('hidden');m.innerHTML='';if(view==='vProf')renderProf();else if(view==='vMsg'){if(openId&&charBy(openId))openChat(openId);else renderChats()}};
+  $('#ecR').onchange=()=>{const v=$('#ecR').value;$('#ecRo').classList.toggle('hidden',v!=='__o');if(RELS[v]!==undefined){$('#ecC').value=RELS[v];$('#ecCl').textContent=chemLbl(RELS[v])}};
+  $('#ecC').oninput=()=>$('#ecCl').textContent=chemLbl(+$('#ecC').value);
+  $('#ecX').onclick=()=>{m.classList.add('hidden');m.innerHTML=''};
+  $('#ecSv').onclick=()=>{const n=$('#ecN').value.trim();if(!n){$('#ecN').focus();return}
+    const rv=$('#ecR').value;
+    Object.assign(c,{name:n,handle:$('#ecH').value.trim().replace(/^@/,'')||slug(n),desc:$('#ecD').value.trim(),speech:$('#ecS').value.trim(),rel:rv==='__o'?$('#ecRo').value.trim():rv,chem:+$('#ecC').value,mem:$('#ecM').value.trim(),proactive:$('#ecP').checked});
+    if(isNew){S.chars.unshift(c);saveMeta();done();dmFirst(c)}else{saveMeta();done()}};
+  if(!isNew)$('#ecDel').onclick=()=>{if(!confirm('Apagar '+c.name+'?'))return;S.chars=S.chars.filter(x=>x.id!==c.id).map(x=>x.group?{...x,members:(x.members||[]).filter(i=>i!==c.id)}:x);delete S.chats[c.id];if(openId===c.id)openId=null;saveMeta();done()};
+}
 async function dmFirst(c,ctx){
+  if(c.proactive===false)return;
   try{const r=await ai(`Mundo: ${S.world}. És ${c.name}. Quem és: ${ctxOf(c)}. Falas com ${me()}. Química: ${chemTxt(c.chem??50)}. ${STYLE}
 ${ctx?'Acabaste de ver este post dele/dela: "'+ctx+'". ':''}Toma a iniciativa e manda a PRIMEIRA mensagem direta, natural, com um motivo concreto para falar, coerente com o mundo. Língua: ${S.settings.lang}. JSON: {"text":str}`,{cache:false,modelTier:'default'});
     S.chats[c.id]=S.chats[c.id]||[];S.chats[c.id].push({me:false,text:r.text});c.unread=(c.unread||0)+1;saveChat(c.id);saveMeta();
@@ -850,12 +877,13 @@ function openChat(id,prefill){
   if(c.unread){c.unread=0;saveMeta();badge()}
   $('#chatList').classList.add('hidden');const v=$('#chatView');v.classList.remove('hidden');
   const sub=c.group?(c.members||[]).map(i=>(charBy(i)||{}).name).filter(Boolean).join(', '):'@'+c.handle;
-  v.innerHTML=`<div class="chead"><button class="ghost" id="back" aria-label="Voltar">←</button>${c.group?`<div class="gav">${(c.members||[]).slice(0,2).map(i=>av((charBy(i)||{}).name||'?')).join('')}</div>`:av(c.name)}<div style="flex:1"><div style="font-weight:700">${esc(c.name)}</div><div style="color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</div></div><button class="ghost" id="clr">Limpar</button></div>
+  v.innerHTML=`<div class="chead"><button class="ghost" id="back" aria-label="Voltar">←</button>${c.group?`<div class="gav">${(c.members||[]).slice(0,2).map(i=>av((charBy(i)||{}).name||'?')).join('')}</div>`:av(c.name)}<div style="flex:1"><div style="font-weight:700">${esc(c.name)}</div><div style="color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub)}</div></div>${c.group?'':'<button class="ghost" id="edC">Editar</button>'}<button class="ghost" id="clr">Limpar</button></div>
 ${c.group?'':`<div class="chem"><label for="chemR">Química</label><input type="range" id="chemR" min="0" max="100" value="${c.chem}"><b id="chemL">${chemLbl(c.chem)}</b></div>`}
 <div class="msgs" id="msgs"></div><form class="mbox" id="mf"><input id="mi" maxlength="1000" placeholder="Escreve uma mensagem"><button class="btn">Enviar</button></form>`;
   drawChat();
   $('#back').onclick=()=>{openId=null;renderChats()};
   $('#clr').onclick=()=>{S.chats[id]=[];saveChat(id);drawChat()};
+  if(!c.group)$('#edC').onclick=()=>editChar(c);
   if(!c.group){$('#chemR').oninput=()=>{$('#chemL').textContent=chemLbl(+$('#chemR').value)};$('#chemR').onchange=()=>{c.chem=+$('#chemR').value;saveMeta()}}
   const send=async t=>{const story=t.startsWith('(a responder ao teu story');
     S.chats[id].push(story?{me:true,text:t.replace(/^\(a responder ao teu story "(.*?)"\) /,''),story:t.match(/"(.*?)"/)?.[1]||''}:{me:true,text:t});saveChat(id);drawChat();
@@ -881,6 +909,7 @@ function renderProf(){
 <label for="pT">Tema</label><input id="pT" value="${esc(p.niche)}"><label for="pB">Bio</label><textarea id="pB" rows="2">${esc(p.bio)}</textarea>
 <label for="pF">Seguidores</label><input id="pF" type="number" min="0" value="${p.followers}">
 <p style="margin:12px 0 0"><button class="btn" id="pS" type="button">Guardar</button></p><div id="pMsg" style="font-size:14px;color:var(--acc2);margin-top:6px"></div></details>
+<details class="set"><summary>Personagens (${people().length})</summary>${people().map(c=>`<div class="tog"><span style="min-width:0"><b>${esc(c.name)}</b><br><small style="color:var(--mute)">${esc(c.rel||'sem relação definida')} · ${esc(chemLbl(c.chem??50))}</small></span><button class="ghost" data-ec="${c.id}" type="button">Editar</button></div>`).join('')}<p style="margin:12px 0 0"><button class="btn" id="ecNew" type="button">Nova personagem</button></p></details>
 <details class="set"><summary>Premium</summary>
 <div class="tog"><label for="sV" style="margin:0">Modo viral em todos os posts</label><input type="checkbox" id="sV" ${st.viral?'checked':''}></div>
 <div class="tog"><label for="sQ" style="margin:0">Química muda sozinha com o que dizes</label><input type="checkbox" id="sQ" ${st.autoChem!==false?'checked':''}></div>
@@ -899,6 +928,7 @@ function renderProf(){
     if(STANDALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='plateia-progresso.json';a.click()}
     else{try{await navigator.clipboard.writeText(data);e.target.textContent='Copiado. Cola num ficheiro plateia-progresso.json'}catch(err){e.target.textContent='Não foi possível copiar'}}};
   $('#edT').onclick=()=>{$('#dEd').open=true;$('#pN').focus()};
+  document.querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>editChar(charBy(b.dataset.ec)));$('#ecNew').onclick=()=>editChar(null);
   const ss=()=>{st.viral=$('#sV').checked;st.autoChem=$('#sQ').checked;st.audience=$('#sA').value;st.count=+$('#sC').value;st.lang=$('#sL').value.trim()||'português de Portugal';$('#sCv').textContent=st.count;saveMeta()};
   ['#sV','#sQ','#sA','#sC','#sL'].forEach(s=>$(s).onchange=ss);$('#sC').oninput=()=>$('#sCv').textContent=$('#sC').value;
   $('#pS').onclick=()=>{Object.assign(p,{name:$('#pN').value.trim()||p.name,handle:$('#pH').value.trim().replace(/^@/,'')||p.handle,age:Math.min(99,Math.max(18,Math.round(+$('#pA').value||18))),role:$('#pRo').value.trim(),niche:$('#pT').value.trim(),bio:$('#pB').value.trim(),followers:Math.max(0,+$('#pF').value||0)});saveMeta();$('#meAv').innerHTML=av(p.name);renderProf()};
