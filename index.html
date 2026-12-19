@@ -68,7 +68,7 @@ nav button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolut
 <form id="onbForm">
 <label for="oWorld">Mundo</label>
 <select id="oWorld"><optgroup label="Mundos famosos"><option value="pj">Percy Jackson — Nova Roma, anos depois</option><option value="hp">Harry Potter — o mundo mágico depois da guerra</option><option value="hg">Os Jogos da Fome — Panem reconstruída</option><option value="br">Bridgerton — a temporada social de Londres</option></optgroup><optgroup label="Mundos originais"><option>Lisboa nos dias de hoje, vida de influencer</option><option>Escola de magia num castelo escondido</option><option>Indústria K-pop em Seul</option><option>Hollywood, entre estrelas de cinema</option><option>Futuro cyberpunk em Neo-Porto</option><option>Reino medieval com intrigas na corte</option><option>Universidade e vida de estudante</option><option value="custom">Outro (escrever)…</option></optgroup></select>
-<textarea id="oWorldC" class="hidden" rows="2" maxlength="400" placeholder="Descreve o mundo onde queres jogar"></textarea>
+<textarea id="oWorldC" class="hidden" rows="2" maxlength="1500" placeholder="Descreve o mundo onde queres jogar"></textarea>
 <div class="two">
 <div><label for="oRole">O teu papel</label>
 <select id="oRole"><option>Celebridade</option><option>Influencer em ascensão</option><option>Idol</option><option>Ator/atriz</option><option>Atleta</option><option>Músico/a</option><option>Realeza</option><option>Estudante</option><option>Pessoa comum</option><option value="custom">Outro…</option></select>
@@ -76,7 +76,7 @@ nav button[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolut
 <div><label for="oFame">Fama inicial</label>
 <select id="oFame"><option value="0">Desconhecido (0)</option><option value="1200">Pequeno (1,2 mil)</option><option value="48000" selected>Conhecido (48 mil)</option><option value="850000">Famoso (850 mil)</option><option value="12000000">Mega estrela (12 M)</option></select></div>
 </div>
-<label for="oChars">Personagens (opcional)</label><textarea id="oChars" rows="3" maxlength="800" placeholder="Uma por linha, ex.: Leo — capitão da equipa, arrogante mas leal. Deixa vazio para criar personagens para este mundo."></textarea>
+<label for="oChars">Personagens (opcional)</label><textarea id="oChars" rows="6" maxlength="30000" placeholder="Uma por linha, ex.: Leo — capitão da equipa, arrogante mas leal. Também aceita: • Leo (Capitão da equipa): é arrogante mas leal. Podes colar uma lista grande. Deixa vazio para criar personagens para este mundo."></textarea>
 <div class="two"><div><label for="oName">Nome</label><input id="oName" required maxlength="40" placeholder="Ex.: Marta Sol"></div><div><label for="oAge">Idade</label><input id="oAge" type="number" required min="18" max="99" value="20"></div></div>
 <label for="oHandle">@utilizador</label><input id="oHandle" required maxlength="24" placeholder="martasol">
 <label for="oNiche">Sobre o que publicas?</label><input id="oNiche" maxlength="80" placeholder="Ex.: surf, viagens, música, bastidores">
@@ -448,7 +448,7 @@ const people=()=>S.chars.filter(c=>!c.group);
 const charBy=id=>S.chars.find(c=>c.id===id);
 const charByName=n=>people().find(c=>c.name.toLowerCase()===String(n||'').toLowerCase());
 const ctxOf=c=>`${c.desc}${c.life&&c.life.length?' Vida recente: '+c.life.slice(-3).join(' '):''}${c.mem?' Relação com '+S.profile.name+' até agora: '+c.mem:''}`;
-const cast=()=>people().slice(0,10).map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ');
+const cast=()=>{const a=people(),b=a.length>10?[...a].sort(()=>Math.random()-.5):a;return b.slice(0,10).map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')};
 async function memUpdate(c,hist){
   try{const r=await ai(`Resume em no máximo 70 palavras, na terceira pessoa, a relação entre ${c.name} e ${S.profile.name} até agora (o que aconteceu, segredos, promessas, tensões, em que ponto estão) e como ${c.name} está a evoluir como pessoa. Memória anterior: ${c.mem||'nenhuma'}.
 Conversa recente:
@@ -487,6 +487,15 @@ function start(){
 /* onboarding */
 $('#oWorld').onchange=()=>$('#oWorldC').classList.toggle('hidden',$('#oWorld').value!=='custom');
 $('#oRole').onchange=()=>$('#oRoleC').classList.toggle('hidden',$('#oRole').value!=='custom');
+function parseChars(t){
+  const seen=new Set();
+  return String(t||'').split('\n').map(l=>l.trim().replace(/^[•·*-]\s*/,'')).filter(Boolean).map(l=>{
+    let n,d;const m=l.match(/^([^:—–(]+?)\s*\(([^)]*)\)\s*:\s*(.+)$/);
+    if(m){n=m[1].trim();d=(m[2].trim()?m[2].trim()+'. ':'')+m[3].trim()}
+    else{const [a,...r]=l.split(/\s+[—–-]\s+/);n=a.trim();d=r.join(' - ').trim()}
+    let h=slug(n),k=h,i=2;while(seen.has(k))k=h.slice(0,16)+i++;seen.add(k);
+    return {id:uid(),name:n,handle:k,desc:d,chem:50}}).filter(c=>c.name);
+}
 async function makeChars(world,name){
   const r=await ai(`Cria 6 personagens adultas e memoráveis para uma rede social de roleplay situada neste mundo: ${world}. O jogador é ${name}. Personalidades contrastantes (um rival, um interesse romântico possível, um melhor amigo, um fã, alguém misterioso, alguém influente), nomes e @ adequados ao mundo, cada uma com uma relação concreta com o jogador. JSON: {"chars":[{"name":str,"handle":str,"desc":str}]}`,{modelTier:'default'});
   return (r.chars||[]).map(c=>({id:uid(),name:c.name,handle:String(c.handle||slug(c.name)).replace(/^@/,''),desc:c.desc,chem:50}));
@@ -499,7 +508,7 @@ $('#onbForm').onsubmit=async e=>{e.preventDefault();
   const role=$('#oRole').value==='custom'?($('#oRoleC').value.trim()||'pessoa comum'):$('#oRole').value;
   const f=+$('#oFame').value;
   S.profile={age,name:$('#oName').value.trim(),handle:$('#oHandle').value.trim().replace(/^@/,''),niche:$('#oNiche').value.trim(),bio:$('#oBio').value.trim(),role,followers:f,following:Math.round(80+Math.random()*400)};
-  const typed=$('#oChars').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const [n,...d]=l.split(/\s+[—–-]\s+/);return {id:uid(),name:n.trim(),handle:slug(n),desc:d.join(' - ').trim(),chem:50}});
+  const typed=parseChars($('#oChars').value);
   if(typed.length)S.chars=typed;
   else if(pre)S.chars=pre.chars.map(c=>({...c,id:uid(),chem:50}));
   else{try{S.chars=await makeChars(S.world,S.profile.name)}catch(err){S.chars=DEFAULT_CHARS.map(c=>({...c}))}}
