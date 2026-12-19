@@ -289,7 +289,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>{n=Number(n)||0;return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e4?(n/1e3).toFixed(1).replace('.0','')+'k':n.toLocaleString('pt-PT')};
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 const ini=s=>String(s||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-const av=(name,cls='')=>`<div class="av ${cls}" style="background:hsl(${hue(name)} 55% 42%)">${esc(ini(name))}</div>`;
+const av=(name,cls='')=>{let ph='';try{const c=S.chars.find(x=>x.name===name&&x.photo);ph=c?c.photo:''}catch(e){}return ph?`<div class="av ${cls}" style="background:#16181c url(${ph}) center/cover"></div>`:`<div class="av ${cls}" style="background:hsl(${hue(name)} 55% 42%)">${esc(ini(name))}</div>`};
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'agora':s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h':Math.floor(s/86400)+' d'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,18)||'user';
@@ -446,8 +446,10 @@ const chemLbl=v=>v<15?'Frio':v<35?'Reservado':v<55?'Amigos':v<75?'Cúmplices':v<
 const me=()=>`${S.profile.name} (@${S.profile.handle}), ${S.profile.age?S.profile.age+' anos, ':''}${S.profile.role||'criador de conteúdo'}, ${fmt(S.profile.followers)} seguidores, publica sobre ${S.profile.niche||'a sua vida'}`;
 const people=()=>S.chars.filter(c=>!c.group);
 const charBy=id=>S.chars.find(c=>c.id===id);
+const lvlOf=x=>Math.floor(Math.sqrt((x||0)/40))+1;
+let gxT=0;function gainXp(n){const p=S.profile;if(!p)return;const a=lvlOf(p.xp);p.xp=(p.xp||0)+n;clearTimeout(gxT);gxT=setTimeout(saveMeta,800);const b=lvlOf(p.xp);if(b>a)toast('Plateia','Subiste para o nível '+b+'!')}
 const charByName=n=>people().find(c=>c.name.toLowerCase()===String(n||'').toLowerCase());
-const ctxOf=c=>`${c.desc}${c.speech?' Fala assim: '+c.speech+'.':''}${c.rel?' Tipo de relação com '+S.profile.name+' (definido pelo jogador, respeita-o): '+c.rel+'.':''}${c.life&&c.life.length?' Vida recente: '+c.life.slice(-3).join(' '):''}${c.mem?' Relação com '+S.profile.name+' até agora: '+c.mem:''}`;
+const ctxOf=c=>`${c.desc}${c.speech?' Fala assim: '+c.speech+'.':''}${c.rel?' Tipo de relação com '+S.profile.name+' (definido pelo jogador, respeita-o): '+c.rel+'.':''}${c.lore&&c.lore.length?' Memórias importantes: '+c.lore.slice(-3).map(x=>String(x).slice(0,220)).join(' '):''}${c.life&&c.life.length?' Vida recente: '+c.life.slice(-3).join(' '):''}${c.mem?' Relação com '+S.profile.name+' até agora: '+c.mem:''}`;
 const cast=()=>{const a=people(),b=a.length>10?[...a].sort(()=>Math.random()-.5):a;return b.slice(0,10).map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')};
 async function memUpdate(c,hist){
   try{const r=await ai(`Resume em no máximo 70 palavras, na terceira pessoa, a relação entre ${c.name} e ${S.profile.name} até agora (o que aconteceu, segredos, promessas, tensões, em que ponto estão) e como ${c.name} está a evoluir como pessoa. Memória anterior: ${c.mem||'nenhuma'}.
@@ -577,7 +579,7 @@ function newStory(){
   $('#sI').onchange=async e=>{const f=e.target.files[0];if(!f)return;simg=(await shrink(f,640,.72)).url;$('#sP').src=simg;$('#sP').classList.remove('hidden')};
   $('#sX').onclick=()=>m.classList.add('hidden');
   $('#sGo').onclick=async()=>{const text=$('#sT').value.trim();if(!text&&!simg)return;m.classList.add('hidden');
-    const s={id:uid(),by:'me',name:S.profile.name,text,img:simg,t:Date.now(),bg:rnd(BG),views:0,reacts:[]};S.stories.push(s);saveStories();renderStories();
+    const s={id:uid(),by:'me',name:S.profile.name,text,img:simg,t:Date.now(),bg:rnd(BG),views:0,reacts:[]};gainXp(5);S.stories.push(s);saveStories();renderStories();
     try{const r=await ai(`Mundo: ${S.world}. ${me()} publicou um story: "${text||'(uma foto)'}". Personagens conhecidas: ${cast()}.
 Algumas personagens (2 a 4, mais provável as de química alta ou rivais) respondem ao story por mensagem privada. ${STYLE} Língua: ${S.settings.lang}. Diz também quantas pessoas viram. JSON: {"views":int,"replies":[{"name":str,"text":str}]}`,{cache:false});
       s.views=+r.views||0;
@@ -645,7 +647,7 @@ function applyReaction(p,r){
 $('#cPost').onclick=async()=>{
   const text=$('#cText').value.trim();if(!text&&!img)return;
   const p={id:uid(),t:Date.now(),text,img,likes:0,shares:0,views:0,gained:0,comments:[],liked:false,pending:true};
-  S.posts.unshift(p);$('#cText').value='';const blob=imgBlob;
+  gainXp(10);S.posts.unshift(p);$('#cText').value='';const blob=imgBlob;
   img=imgBlob=null;$('#cPrev').classList.add('hidden');$('#cImgX').classList.add('hidden');
   renderFeed();
   try{if(!sample&&!STANDALONE)sample=await claude.use('sample');applyReaction(p,await react(p,blob,S.settings.viral))}catch(e){p.err=aiErr(e)}
@@ -661,7 +663,7 @@ $('#cEv').onclick=()=>{
   $('#eOk').onclick=async()=>{const title=$('#eT').value.trim();if(!title)return;
     const inv=[...m.querySelectorAll('.picks input:checked')].map(i=>i.value);if(!inv.length)return;m.classList.add('hidden');
     const p={id:uid(),t:Date.now(),text:'',img:null,likes:0,shares:0,views:0,gained:0,comments:[],liked:false,ev:{title,desc:$('#eD').value.trim(),when:$('#eW').value.trim(),inv,rsvp:[],scene:''}};
-    S.posts.unshift(p);savePost(p);renderFeed();
+    gainXp(15);S.posts.unshift(p);savePost(p);renderFeed();
     const g={id:uid(),name:'🎉 '+title,group:true,members:inv,topic:`É o grupo do evento "${title}" organizado por ${S.profile.name}: ${p.ev.desc} Quando: ${p.ev.when||'em breve'}.`};
     S.chars.unshift(g);saveMeta();
     try{const r=await ai(`Mundo: ${S.world}. ${me()} criou um evento: "${title}". Descrição: ${p.ev.desc||'—'}. Quando: ${p.ev.when||'em breve'}. Convidados: ${inv.map(charBy).map(c=>`${c.name} (${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')}.
@@ -806,8 +808,9 @@ const RELS={'amigo/a':50,'melhor amigo/a':62,'crush':75,'namorado/a':92,'ex':35,
 function editChar(c){
   const isNew=!c;c=c||{id:uid(),name:'',handle:'',desc:'',chem:50,proactive:true};
   const m=$('#modal');m.classList.remove('hidden');
-  const known=c.rel&&RELS[c.rel]!==undefined;
+  const known=c.rel&&RELS[c.rel]!==undefined;let photo=c.photo||'';
   m.innerHTML=`<div class="in" style="max-height:90vh;overflow:auto"><h3>${isNew?'Nova personagem':'Editar '+esc(c.name)}</h3>
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><div id="ecPv">${av(c.name)}</div><label class="ghost" for="ecF">Foto</label><input id="ecF" type="file" accept="image/*" class="hidden"><button class="ghost" id="ecFx" type="button">Remover foto</button></div>
 <label for="ecN">Nome</label><input id="ecN" maxlength="60" value="${esc(c.name)}">
 <label for="ecH">@utilizador</label><input id="ecH" maxlength="30" value="${esc(c.handle)}">
 <label for="ecD">Personalidade</label><textarea id="ecD" rows="4" maxlength="1200" placeholder="Como é, o que quer, o que esconde, o que a irrita…">${esc(c.desc)}</textarea>
@@ -816,15 +819,18 @@ function editChar(c){
 <input id="ecRo" maxlength="120" class="${c.rel&&!known?'':'hidden'}" style="margin-top:6px" value="${c.rel&&!known?esc(c.rel):''}" placeholder="Ex.: ex-namorado que ainda gosta de mim">
 <label for="ecC">Química: <b id="ecCl">${chemLbl(c.chem??50)}</b></label><input id="ecC" type="range" min="0" max="100" value="${c.chem??50}" style="padding:0">
 <label for="ecM">O que ela sabe e lembra de ti (opcional)</label><textarea id="ecM" rows="2" maxlength="600">${esc(c.mem||'')}</textarea>
+<label for="ecL">Memórias importantes (uma por linha)</label><textarea id="ecL" rows="3" maxlength="3000" placeholder="Ex.: Ficou a saber que escondes um segredo. Salvou-te na batalha do lago.">${esc((c.lore||[]).join('\n'))}</textarea>
 <div class="tog"><label for="ecP" style="margin:0">Pode mandar mensagem primeiro</label><input type="checkbox" id="ecP" ${c.proactive===false?'':'checked'}></div>
 <p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ecSv" type="button">Guardar</button><button class="ghost" id="ecX" type="button">Cancelar</button>${isNew?'':'<button class="ghost" id="ecDel" type="button" style="margin-left:auto;color:var(--heart)">Apagar</button>'}</p></div>`;
   const done=()=>{m.classList.add('hidden');m.innerHTML='';if(view==='vProf')renderProf();else if(view==='vMsg'){if(openId&&charBy(openId))openChat(openId);else renderChats()}};
   $('#ecR').onchange=()=>{const v=$('#ecR').value;$('#ecRo').classList.toggle('hidden',v!=='__o');if(RELS[v]!==undefined){$('#ecC').value=RELS[v];$('#ecCl').textContent=chemLbl(RELS[v])}};
+  $('#ecF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=(await shrink(f,192,.75)).url;$('#ecPv').innerHTML=`<div class="av" style="background:#16181c url(${photo}) center/cover"></div>`}catch(x){}};
+  $('#ecFx').onclick=()=>{photo='';$('#ecPv').innerHTML=`<div class="av" style="background:hsl(${hue(c.name)} 55% 42%)">${esc(ini(c.name))}</div>`};
   $('#ecC').oninput=()=>$('#ecCl').textContent=chemLbl(+$('#ecC').value);
   $('#ecX').onclick=()=>{m.classList.add('hidden');m.innerHTML=''};
   $('#ecSv').onclick=()=>{const n=$('#ecN').value.trim();if(!n){$('#ecN').focus();return}
     const rv=$('#ecR').value;
-    Object.assign(c,{name:n,handle:$('#ecH').value.trim().replace(/^@/,'')||slug(n),desc:$('#ecD').value.trim(),speech:$('#ecS').value.trim(),rel:rv==='__o'?$('#ecRo').value.trim():rv,chem:+$('#ecC').value,mem:$('#ecM').value.trim(),proactive:$('#ecP').checked});
+    Object.assign(c,{name:n,handle:$('#ecH').value.trim().replace(/^@/,'')||slug(n),desc:$('#ecD').value.trim(),speech:$('#ecS').value.trim(),rel:rv==='__o'?$('#ecRo').value.trim():rv,chem:+$('#ecC').value,mem:$('#ecM').value.trim(),proactive:$('#ecP').checked,lore:$('#ecL').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(-20)});if(photo)c.photo=photo;else delete c.photo;
     if(isNew){S.chars.unshift(c);saveMeta();done();dmFirst(c)}else{saveMeta();done()}};
   if(!isNew)$('#ecDel').onclick=()=>{if(!confirm('Apagar '+c.name+'?'))return;S.chars=S.chars.filter(x=>x.id!==c.id).map(x=>x.group?{...x,members:(x.members||[]).filter(i=>i!==c.id)}:x);delete S.chats[c.id];if(openId===c.id)openId=null;saveMeta();done()};
 }
@@ -885,7 +891,7 @@ ${c.group?'':`<div class="chem"><label for="chemR">Química</label><input type="
   $('#clr').onclick=()=>{S.chats[id]=[];saveChat(id);drawChat()};
   if(!c.group)$('#edC').onclick=()=>editChar(c);
   if(!c.group){$('#chemR').oninput=()=>{$('#chemL').textContent=chemLbl(+$('#chemR').value)};$('#chemR').onchange=()=>{c.chem=+$('#chemR').value;saveMeta()}}
-  const send=async t=>{const story=t.startsWith('(a responder ao teu story');
+  const send=async t=>{gainXp(2);const story=t.startsWith('(a responder ao teu story');
     S.chats[id].push(story?{me:true,text:t.replace(/^\(a responder ao teu story "(.*?)"\) /,''),story:t.match(/"(.*?)"/)?.[1]||''}:{me:true,text:t});saveChat(id);drawChat();
     const ty=document.createElement('div');ty.className='m them';ty.textContent='a escrever…';$('#msgs').append(ty);$('#msgs').scrollTop=1e9;
     if(c.group)await groupTurn(c,t);else await dmTurn(c)};
@@ -909,6 +915,8 @@ function renderProf(){
 <label for="pT">Tema</label><input id="pT" value="${esc(p.niche)}"><label for="pB">Bio</label><textarea id="pB" rows="2">${esc(p.bio)}</textarea>
 <label for="pF">Seguidores</label><input id="pF" type="number" min="0" value="${p.followers}">
 <p style="margin:12px 0 0"><button class="btn" id="pS" type="button">Guardar</button></p><div id="pMsg" style="font-size:14px;color:var(--acc2);margin-top:6px"></div></details>
+<details class="set" open><summary>Nível ${lvlOf(p.xp)} · missões</summary><div style="font-size:14px;color:var(--mute)">${p.xp||0} XP · faltam ${40*lvlOf(p.xp)**2-(p.xp||0)} para o nível ${lvlOf(p.xp)+1}</div><div style="height:8px;background:var(--line);border-radius:9px;margin:8px 0"><div style="height:100%;width:${Math.round(100*((p.xp||0)-40*(lvlOf(p.xp)-1)**2)/(40*lvlOf(p.xp)**2-40*(lvlOf(p.xp)-1)**2))}%;background:var(--acc);border-radius:9px"></div></div>${(p.quests||[]).map(q=>`<div class="tog"><span style="min-width:0;${q.done?'text-decoration:line-through;opacity:.6':''}">${esc(q.text)} <small>(+${q.xp} XP)</small></span>${q.done?'':`<button class="ghost" data-qd="${q.id}" type="button">Concluir</button>`}<button class="ghost" data-qx="${q.id}" type="button" aria-label="Remover">✕</button></div>`).join('')}<p style="margin:12px 0 0"><button class="btn" id="qNew" type="button">Novas missões</button> <span id="qMsg" style="font-size:14px;color:var(--mute)"></span></p><div style="font-size:13px;color:var(--mute)">Ganhas XP ao publicar (10), criar eventos (15), fazer stories (5) e enviar mensagens (2).</div></details>
+<details class="set"><summary>Histórias (memória das personagens)</summary><p style="font-size:14px;color:var(--mute)">Cola ou carrega uma história. As personagens que aparecem nela pelo nome ficam a lembrar-se do que viveram.</p><textarea id="stT" rows="6" maxlength="30000" placeholder="Cola aqui a história…"></textarea><p style="display:flex;gap:8px;flex-wrap:wrap"><label class="ghost" for="stF">Carregar .txt</label><input id="stF" type="file" accept=".txt,.md,text/plain" class="hidden"><button class="btn" id="stGo" type="button">Dar memória às personagens</button></p><div id="stMsg" style="font-size:14px;color:var(--mute)"></div></details>
 <details class="set"><summary>Personagens (${people().length})</summary>${people().map(c=>`<div class="tog"><span style="min-width:0"><b>${esc(c.name)}</b><br><small style="color:var(--mute)">${esc(c.rel||'sem relação definida')} · ${esc(chemLbl(c.chem??50))}</small></span><button class="ghost" data-ec="${c.id}" type="button">Editar</button></div>`).join('')}<p style="margin:12px 0 0"><button class="btn" id="ecNew" type="button">Nova personagem</button></p></details>
 <details class="set"><summary>Premium</summary>
 <div class="tog"><label for="sV" style="margin:0">Modo viral em todos os posts</label><input type="checkbox" id="sV" ${st.viral?'checked':''}></div>
@@ -929,6 +937,24 @@ function renderProf(){
     else{try{await navigator.clipboard.writeText(data);e.target.textContent='Copiado. Cola num ficheiro plateia-progresso.json'}catch(err){e.target.textContent='Não foi possível copiar'}}};
   $('#edT').onclick=()=>{$('#dEd').open=true;$('#pN').focus()};
   document.querySelectorAll('[data-ec]').forEach(b=>b.onclick=()=>editChar(charBy(b.dataset.ec)));$('#ecNew').onclick=()=>editChar(null);
+  $('#qNew').onclick=async()=>{const b=$('#qNew');b.disabled=true;$('#qMsg').textContent='A criar…';
+    try{const r=await ai(`Mundo: ${S.world}. ${me()}. Personagens: ${cast()}. Cria 3 missões curtas e divertidas para o jogador cumprir nesta rede social (por exemplo publicar algo, falar com uma personagem, organizar um evento, resolver um conflito). Língua: ${S.settings.lang}. JSON: {"quests":[{"text":str,"xp":number}]}`,{cache:false,modelTier:'default'});
+      p.quests=[...(p.quests||[]).filter(q=>!q.done),...(r.quests||[]).slice(0,3).map(q=>({id:uid(),text:String(q.text||'').slice(0,200),xp:Math.min(100,Math.max(10,Math.round(+q.xp||30))),done:false}))];saveMeta();renderProf()}
+    catch(e){$('#qMsg').textContent=aiErr(e);b.disabled=false}};
+  document.querySelectorAll('[data-qd]').forEach(b=>b.onclick=()=>{const q=(p.quests||[]).find(x=>x.id===b.dataset.qd);if(q&&!q.done){q.done=true;gainXp(q.xp);saveMeta();renderProf()}});
+  document.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{p.quests=(p.quests||[]).filter(x=>x.id!==b.dataset.qx);saveMeta();renderProf()});
+  $('#stF').onchange=async e=>{const f=e.target.files[0];if(f)$('#stT').value=(await f.text()).slice(0,30000)};
+  $('#stGo').onclick=async()=>{const t=$('#stT').value.trim(),o=$('#stMsg');if(t.length<30){o.textContent='Escreve ou carrega uma história primeiro.';return}
+    const low=t.toLowerCase(),has=n=>{n=n.toLowerCase();let i=-1;while((i=low.indexOf(n,i+1))>=0){if(!/\p{L}/u.test(low[i-1]||' ')&&!/\p{L}/u.test(low[i+n.length]||' '))return true}return false};
+    const first=c=>c.name.split(/[\s(\/,]+/)[0];
+    const who=people().filter(c=>has(c.name)||(first(c).length>2&&has(first(c))));
+    if(!who.length){o.textContent='Não encontrei nenhuma personagem pelo nome nesta história.';return}
+    const b=$('#stGo');b.disabled=true;
+    for(const [i,c] of who.entries()){o.textContent=`A criar memórias… ${i+1}/${who.length} (${c.name})`;let mem='';
+      try{const r=await ai(`Mundo: ${S.world}. Esta é uma história em que aparece ${c.name} (${c.desc}):\n---${t.slice(0,6000)}---\nEscreve, em 1 a 3 frases em português de Portugal, o que ${c.name} viveu, sabe e sente por causa desta história (factos concretos, nomes, relações). JSON: {"memory":str}`,{cache:false,modelTier:'default'});mem=String(r.memory||'').trim()}catch(e){}
+      if(!mem){const k=Math.max(0,low.indexOf(first(c).toLowerCase())-100);mem=t.slice(k,k+300).replace(/\s+/g,' ')}
+      c.lore=[...(c.lore||[]),mem.slice(0,400)].slice(-12)}
+    saveMeta();b.disabled=false;o.textContent='Memórias criadas para: '+who.map(c=>c.name).join(', ')+'.'};
   const ss=()=>{st.viral=$('#sV').checked;st.autoChem=$('#sQ').checked;st.audience=$('#sA').value;st.count=+$('#sC').value;st.lang=$('#sL').value.trim()||'português de Portugal';$('#sCv').textContent=st.count;saveMeta()};
   ['#sV','#sQ','#sA','#sC','#sL'].forEach(s=>$(s).onchange=ss);$('#sC').oninput=()=>$('#sCv').textContent=$('#sC').value;
   $('#pS').onclick=()=>{Object.assign(p,{name:$('#pN').value.trim()||p.name,handle:$('#pH').value.trim().replace(/^@/,'')||p.handle,age:Math.min(99,Math.max(18,Math.round(+$('#pA').value||18))),role:$('#pRo').value.trim(),niche:$('#pT').value.trim(),bio:$('#pB').value.trim(),followers:Math.max(0,+$('#pF').value||0)});saveMeta();$('#meAv').innerHTML=av(p.name);renderProf()};
