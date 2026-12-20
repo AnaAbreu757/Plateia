@@ -421,7 +421,7 @@ async function apiJson(prompt,opts){
     const content=[];
     for(const b of opts.images||[])content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await blobB64(b)}});
     content.push({type:'text',text});
-    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:smart?(cfg.smart||'claude-sonnet-5-5'):(cfg.fast||'claude-haiku-5-5'),max_tokens:4000,messages:[{role:'user',content}]})});
+    r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','x-api-key':cfg.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:smart?(cfg.smart||'claude-sonnet-5-5'):(cfg.fast||'claude-haiku-5-5'),max_tokens:4000,messages:[{role:'user',content}]})});
     if(r.status===429)throw {code:'rate_limited'};if(!r.ok)throw {code:'api',status:r.status};
     const j=await r.json();t=(j.content||[]).map(x=>x.text||'').join('');
   }else{
@@ -429,7 +429,7 @@ async function apiJson(prompt,opts){
     let content=text;
     if((opts.images||[]).length&&cfg.vision){content=[{type:'text',text}];for(const b of opts.images)content.push({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+await blobB64(b)}})}
     const h={'content-type':'application/json'};if(cfg.key)h.authorization='Bearer '+cfg.key;
-    r=await fetch(cfg.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:smart?(cfg.smart||cfg.fast):(cfg.fast||cfg.smart),max_tokens:4000,messages:[{role:'user',content}]})});
+    r=await fetch(cfg.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:h,signal:opts.signal,body:JSON.stringify({model:smart?(cfg.smart||cfg.fast):(cfg.fast||cfg.smart),max_tokens:4000,messages:[{role:'user',content}]})});
     if(r.status===429)throw {code:'rate_limited'};if(!r.ok)throw {code:'api',status:r.status};
     const j=await r.json();t=j.choices?.[0]?.message?.content||'';
   }
@@ -451,13 +451,23 @@ function askKey(){
   $('#kX').onclick=()=>{keyDismissed=true;m.classList.add('hidden')};
   $('#kS').onclick=()=>{setApiCfg({prov:$('#kP').value,base:$('#kB').value.trim(),key:$('#kK').value.trim(),fast:$('#kF').value.trim(),smart:$('#kM').value.trim(),vision:$('#kV').checked});keyDismissed=false;m.classList.add('hidden')};
 }
+let fgN=0,bgCtl=new Set(),bgChain=Promise.resolve();
 async function ai(prompt,opts={}){
+  const go=async()=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),window.AI_TIMEOUT||(opts.bg?240000:180000));
+    if(opts.bg)bgCtl.add(ctl);
+    try{return await aiRaw(prompt,{...opts,signal:ctl.signal})}finally{clearTimeout(tm);bgCtl.delete(ctl)}};
+  if(opts.bg){const run=async()=>{while(fgN>0)await new Promise(r=>setTimeout(r,800));return go()};const pr=bgChain.then(run,run);bgChain=pr.catch(()=>{});return pr}
+  fgN++;bgCtl.forEach(c=>c.abort());
+  try{return await go()}finally{fgN--}
+}
+const aiBg=(pr,o={})=>ai(pr,{...o,bg:true});
+async function aiRaw(prompt,opts={}){
   if(!sample&&!STANDALONE)sample=await claude.use('sample');
   if(sample)return sample.json(prompt,{modelTier:'quick',...opts});
   if(STANDALONE)return apiJson(prompt,{modelTier:'quick',...opts});
   throw {message:'indisponível'};
 }
-const aiErr=e=>e&&e.code==='no_key'?'Falta ligar a IA (Perfil → Conta → Ligar a IA).':e&&e.code==='api'?'A API recusou o pedido ('+e.status+'). Verifica a ligação em Perfil → Conta → Ligar a IA.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espera um pouco.':e&&e.code==='not_granted'?'Permissão não concedida.':'Falhou ('+((e&&e.message)||'erro')+'). Confirma que a IA está ligada em Perfil → Conta → Ligar a IA e que o Ollama está aberto.';
+const aiErr=e=>e&&e.name==='AbortError'?'A IA demorou demasiado a responder (ou foi interrompida). Se continuar, usa um modelo mais pequeno ou mais rápido.':e&&e.code==='no_key'?'Falta ligar a IA (Perfil → Conta → Ligar a IA).':e&&e.code==='api'?'A API recusou o pedido ('+e.status+'). Verifica a ligação em Perfil → Conta → Ligar a IA.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espera um pouco.':e&&e.code==='not_granted'?'Permissão não concedida.':'Falhou ('+((e&&e.message)||'erro')+'). Confirma que a IA está ligada em Perfil → Conta → Ligar a IA e que o Ollama está aberto.';
 const STYLE='Escreve como uma pessoa real escreve numa rede social: frases curtas, minúsculas às vezes, gíria, abreviações, emojis só de vez em quando, nada de frases perfeitas nem tom de assistente, nunca listas, nunca "Claro!" ou "Que interessante". Nunca reveles que és uma IA nem saias da personagem. Todas as personagens são adultas. Soa humano: mensagens curtas e específicas, reage a algo concreto do que foi dito, tem opinião, hesita, discorda, provoca ou fica em silêncio quando faz sentido. Evita travessões, frases de efeito, fórmulas ("Que fixe!", "Adorei!"), explicar emoções e terminar com pergunta todas as vezes. Mantém o tom e o jeito de falar próprios da personagem.';
 const chemTxt=v=>v<15?'frio, distante, até um pouco hostil':v<35?'cordial mas reservado':v<55?'amigável e à vontade':v<75?'próximo, cúmplice, com algum flirt subtil':v<90?'claramente atraído, flirt aberto e carinhoso':'apaixonado e muito ligado, romântico (sem conteúdo explícito)';
 function applyChem(c,d,why){d=Math.max(-20,Math.min(20,Math.round(+d||0)));if(!d||S.settings.autoChem===false||c.group)return '';
@@ -473,7 +483,7 @@ const charByName=n=>people().find(c=>c.name.toLowerCase()===String(n||'').toLowe
 const ctxOf=c=>`${c.desc}${c.speech?' Fala assim: '+c.speech+'.':''}${c.rel?' Tipo de relação com '+S.profile.name+' (definido pelo jogador, respeita-o): '+c.rel+'.':''}${c.lore&&c.lore.length?' Memórias importantes: '+c.lore.slice(-3).map(x=>String(x).slice(0,220)).join(' '):''}${c.life&&c.life.length?' Vida recente: '+c.life.slice(-3).join(' '):''}${c.mem?' Relação com '+S.profile.name+' até agora: '+c.mem:''}`;
 const cast=()=>{const a=people(),b=a.length>10?[...a].sort(()=>Math.random()-.5):a;return b.slice(0,10).map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')};
 async function memUpdate(c,hist){
-  try{const r=await ai(`Resume em no máximo 70 palavras, na terceira pessoa, a relação entre ${c.name} e ${S.profile.name} até agora (o que aconteceu, segredos, promessas, tensões, em que ponto estão) e como ${c.name} está a evoluir como pessoa. Memória anterior: ${c.mem||'nenhuma'}.
+  try{const r=await aiBg(`Resume em no máximo 70 palavras, na terceira pessoa, a relação entre ${c.name} e ${S.profile.name} até agora (o que aconteceu, segredos, promessas, tensões, em que ponto estão) e como ${c.name} está a evoluir como pessoa. Memória anterior: ${c.mem||'nenhuma'}.
 Conversa recente:
 ${hist}
 JSON: {"mem":str}`,{cache:false});if(r.mem){c.mem=r.mem;saveMeta()}}catch(e){}
@@ -555,7 +565,7 @@ $('#fRef').onclick=()=>autoWorld(true);
 async function genCharPosts(n){
   const who=[...people()].sort(()=>Math.random()-.5).slice(0,n);if(!who.length)return;
   const recent=S.posts.slice(0,5).map(p=>`${p.author?p.name:S.profile.name}: ${p.text}`).join(' | ');
-  const r=await ai(`Rede social de roleplay. Mundo: ${S.world}. Jogador: ${me()}.
+  const r=await aiBg(`Rede social de roleplay. Mundo: ${S.world}. Jogador: ${me()}.
 Personagens que vão publicar agora: ${who.map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com o jogador: ${chemTxt(c.chem)})`).join('; ')}.
 Cada personagem tem vida própria que avança: objetivos, conflitos, relações entre elas, conquistas e falhanços. O post reflete um passo novo nessa vida (sem repetir o que já aconteceu). Em "lifeUpdate" resume numa frase o que mudou na vida dela.
 Posts recentes no feed (para continuidade): ${recent||'nenhum'}.
@@ -577,7 +587,7 @@ JSON: {"posts":[{"name":str,"text":str,"lifeUpdate":str,"likes":int,"views":int,
 const BG=['#1d9bf0','#7856ff','#f91880','#00ba7c','#ff7a00','#2f3336','#0b3a5c'];
 async function genStories(){
   const who=[...people()].sort(()=>Math.random()-.5).slice(0,3);if(!who.length)return;
-  const r=await ai(`Mundo: ${S.world}. Estas personagens publicam um story (texto curto de 24h, como uma legenda sobre o que estão a fazer agora): ${who.map(c=>`${c.name} (${c.desc}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')}. ${STYLE} Língua: ${S.settings.lang}. JSON: {"stories":[{"name":str,"text":str}]}`,{cache:false});
+  const r=await aiBg(`Mundo: ${S.world}. Estas personagens publicam um story (texto curto de 24h, como uma legenda sobre o que estão a fazer agora): ${who.map(c=>`${c.name} (${c.desc}; química com ${S.profile.name}: ${chemTxt(c.chem)})`).join('; ')}. ${STYLE} Língua: ${S.settings.lang}. JSON: {"stories":[{"name":str,"text":str}]}`,{cache:false});
   for(const x of (r.stories||[])){const c=charByName(x.name)||rnd(who);S.stories.push({id:uid(),by:c.id,name:c.name,text:x.text,t:Date.now(),bg:rnd(BG),seen:false})}
   S.lastST=Date.now();saveMeta();saveStories();if(view==='vFeed')renderStories();
 }
@@ -910,7 +920,7 @@ function openAct(first){
   draw();if(first&&!a.log.length)turn(null)}
 async function dmFirst(c,ctx){
   if(c.proactive===false)return;
-  try{const r=await ai(`Mundo: ${S.world}. És ${c.name}. Quem és: ${ctxOf(c)}. Falas com ${me()}. Química: ${chemTxt(c.chem??50)}. ${STYLE}
+  try{const r=await aiBg(`Mundo: ${S.world}. És ${c.name}. Quem és: ${ctxOf(c)}. Falas com ${me()}. Química: ${chemTxt(c.chem??50)}. ${STYLE}
 ${ctx?'Acabaste de ver este post dele/dela: "'+ctx+'". ':''}Toma a iniciativa e manda a PRIMEIRA mensagem direta, natural, com um motivo concreto para falar, coerente com o mundo. Língua: ${S.settings.lang}. JSON: {"text":str}`,{cache:false,modelTier:'default'});
     S.chats[c.id]=S.chats[c.id]||[];S.chats[c.id].push({me:false,text:r.text});c.unread=(c.unread||0)+1;saveChat(c.id);saveMeta();
     notify('dm',c.name,r.text,c.id);
@@ -1077,9 +1087,9 @@ function renderProf(){
 }
 
 /* keep the world alive while the app is open */
-setInterval(()=>{if(S.profile&&document.visibilityState==='visible'){
-  if(Math.random()<.35&&people().length){const c=[...people()].sort((a,b)=>b.chem-a.chem+(Math.random()-.5)*70)[0];if(openId!==c.id)dmFirst(c)}
-  else autoWorld()}},6*60e3);
+function pingDM(){const t=Date.now(),c=[...people()].filter(c=>c.proactive!==false&&openId!==c.id&&(!c.lastDM||t-c.lastDM>25*60e3)).sort((a,b)=>(b.chem??50)-(a.chem??50)+(Math.random()-.5)*60)[0];if(c){c.lastDM=t;dmFirst(c)}}
+setInterval(()=>{if(S.profile&&document.visibilityState==='visible'){if(Math.random()<.6)pingDM();else autoWorld()}},3*60e3);
+setTimeout(()=>{if(S.profile&&!S.chars.some(c=>c.lastDM&&Date.now()-c.lastDM<20*60e3))pingDM()},15000);
 
 boot();
 }
