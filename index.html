@@ -975,17 +975,17 @@ function renderProf(){
   $('#siF').onchange=async e=>{const f=e.target.files[0];if(f)$('#siT').value=(await f.text()).slice(0,120000)};
   $('#siGo').onclick=async()=>{const t=$('#siT').value.trim(),o=$('#siMsg');if(t.length<50){o.textContent='Cola ou carrega primeiro o histórico.';return}
     const parts=[];let cur='';for(const l of t.split('\n')){if((cur+l).length>5000&&cur){parts.push(cur);cur=''}cur+=l+'\n'}if(cur.trim())parts.push(cur);
-    const use=parts.slice(0,16),b=$('#siGo');b.disabled=true;let nw=0,up=0;
+    const use=parts.slice(0,16),b=$('#siGo');b.disabled=true;let nw=0,up=0,lastR=null;const names=new Set();
     for(const [i,part] of use.entries()){o.textContent=`A ler… parte ${i+1}/${use.length}`;
       try{const r=await ai(`Este texto é parte do histórico de ${S.profile.name} no Status AI (rede social de roleplay com personagens). Extrai as personagens que aparecem (nunca ${S.profile.name}): name; desc (personalidade em 1 a 2 frases); rel (tipo de relação com ${S.profile.name} em poucas palavras, ex.: melhor amigo, ex, rival, crush); speech (como fala, opcional); memories (até 3 factos concretos que viveram com ${S.profile.name}). Não inventes nada que não esteja no texto. Língua: português de Portugal. JSON: {"chars":[{"name":str,"desc":str,"rel":str,"speech":str,"memories":[str]}]}\n---\n${part}`,{cache:false,modelTier:'default'});
-        for(const x of (r.chars||[])){const n=String(x.name||'').trim();if(!n||n.toLowerCase()===S.profile.name.toLowerCase())continue;
+        lastR=r;for(const x of (Array.isArray(r)?r:(r.chars||r.characters||r.personagens||[]))){const n=String(x.name||'').trim();if(!n||n.toLowerCase()===S.profile.name.toLowerCase())continue;
           let c=charByName(n)||people().find(k=>k.name.toLowerCase().split(/\s+/)[0]===n.toLowerCase().split(/\s+/)[0]);
           const mem=(x.memories||[]).map(m=>String(m).trim().slice(0,300)).filter(Boolean);
           if(c){if(!c.rel&&x.rel)c.rel=String(x.rel).slice(0,80);if(!c.speech&&x.speech)c.speech=String(x.speech).slice(0,150);if(!c.desc&&x.desc)c.desc=String(x.desc).slice(0,600);up++}
           else{const rel=String(x.rel||'').trim().slice(0,80);c={id:uid(),name:n.slice(0,60),handle:slug(n),desc:String(x.desc||'').slice(0,600),rel,speech:String(x.speech||'').slice(0,150),chem:RELS[rel.toLowerCase()]??50,proactive:true,lore:[]};S.chars.push(c);nw++}
-          c.lore=[...(c.lore||[]),...mem.filter(m=>!(c.lore||[]).includes(m))].slice(-20)}
+          c.lore=[...(c.lore||[]),...mem.filter(m=>!(c.lore||[]).includes(m))].slice(-20);names.add(c.name)}
       }catch(e){o.textContent=aiErr(e);b.disabled=false;saveMeta();return}}
-    saveMeta();renderProf();toast('Plateia',`Importação feita: ${nw} personagens novas, ${up} atualizadas.`+(parts.length>use.length?' O texto era grande, só importei o início.':''))};
+    saveMeta();const msg=names.size?`Feito: ${nw} personagens novas, ${up} atualizadas. Memórias para ${names.size}: ${[...names].slice(0,8).join(', ')}${names.size>8?'…':''}.`+(parts.length>use.length?' Só importei o início do texto.':''):'A IA não devolveu personagens. Resposta: '+JSON.stringify(lastR).slice(0,200);o.textContent=msg;b.disabled=false;toast('Plateia',msg)};
   $('#stF').onchange=async e=>{const f=e.target.files[0];if(f)$('#stT').value=(await f.text()).slice(0,30000)};
   $('#stGo').onclick=async()=>{const t=$('#stT').value.trim(),o=$('#stMsg');if(t.length<30){o.textContent='Escreve ou carrega uma história primeiro.';return}
     const low=t.toLowerCase(),has=n=>{n=n.toLowerCase();let i=-1;while((i=low.indexOf(n,i+1))>=0){if(!/\p{L}/u.test(low[i-1]||' ')&&!/\p{L}/u.test(low[i+n.length]||' '))return true}return false};
