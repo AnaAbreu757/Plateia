@@ -289,7 +289,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>{n=Number(n)||0;return n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':n>=1e4?(n/1e3).toFixed(1).replace('.0','')+'k':n.toLocaleString('pt-PT')};
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 const ini=s=>String(s||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-const av=(name,cls='')=>{let ph='';try{const c=S.chars.find(x=>x.name===name&&x.photo);ph=c?c.photo:''}catch(e){}return ph?`<div class="av ${cls}" style="background:#16181c url(${ph}) center/cover"></div>`:`<div class="av ${cls}" style="background:hsl(${hue(name)} 55% 42%)">${esc(ini(name))}</div>`};
+const av=(name,cls='')=>{let ph='';try{const c=S.chars.find(x=>x.name===name&&x.photo);ph=c?c.photo:(S.profile&&S.profile.photo&&name===S.profile.name?S.profile.photo:'')}catch(e){}return ph?`<div class="av ${cls}" style="background:#16181c url(${ph}) center/cover"></div>`:`<div class="av ${cls}" style="background:hsl(${hue(name)} 55% 42%)">${esc(ini(name))}</div>`};
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'agora':s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h':Math.floor(s/86400)+' d'};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,18)||'user';
@@ -425,6 +425,7 @@ async function apiJson(prompt,opts){
     if(r.status===429)throw {code:'rate_limited'};if(!r.ok)throw {code:'api',status:r.status};
     const j=await r.json();t=(j.content||[]).map(x=>x.text||'').join('');
   }else{
+    if(!(cfg.fast||cfg.smart))throw {message:'falta o nome do modelo, por exemplo qwen2.5:7b'};
     let content=text;
     if((opts.images||[]).length&&cfg.vision){content=[{type:'text',text}];for(const b of opts.images)content.push({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+await blobB64(b)}})}
     const h={'content-type':'application/json'};if(cfg.key)h.authorization='Bearer '+cfg.key;
@@ -432,7 +433,7 @@ async function apiJson(prompt,opts){
     if(r.status===429)throw {code:'rate_limited'};if(!r.ok)throw {code:'api',status:r.status};
     const j=await r.json();t=j.choices?.[0]?.message?.content||'';
   }
-  const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t);
+  const m=t.match(/\{[\s\S]*\}/),raw=m?m[0]:t;try{return JSON.parse(raw)}catch(e1){try{return JSON.parse(raw.replace(/,\s*([}\]])/g,'$1'))}catch(e2){return {text:t.replace(/```[a-z]*|```/g,'').trim(),_raw:true}}}
 }
 let keyDismissed=false;
 function askKey(){
@@ -456,7 +457,7 @@ async function ai(prompt,opts={}){
   if(STANDALONE)return apiJson(prompt,{modelTier:'quick',...opts});
   throw {message:'indisponível'};
 }
-const aiErr=e=>e&&e.code==='no_key'?'Falta ligar a IA (Perfil → Conta → Ligar a IA).':e&&e.code==='api'?'A API recusou o pedido ('+e.status+'). Verifica a ligação em Perfil → Conta → Ligar a IA.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espera um pouco.':e&&e.code==='not_granted'?'Permissão não concedida.':'Falhou. Tenta de novo.';
+const aiErr=e=>e&&e.code==='no_key'?'Falta ligar a IA (Perfil → Conta → Ligar a IA).':e&&e.code==='api'?'A API recusou o pedido ('+e.status+'). Verifica a ligação em Perfil → Conta → Ligar a IA.':e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espera um pouco.':e&&e.code==='not_granted'?'Permissão não concedida.':'Falhou ('+((e&&e.message)||'erro')+'). Confirma que a IA está ligada em Perfil → Conta → Ligar a IA e que o Ollama está aberto.';
 const STYLE='Escreve como uma pessoa real escreve numa rede social: frases curtas, minúsculas às vezes, gíria, abreviações, emojis só de vez em quando, nada de frases perfeitas nem tom de assistente, nunca listas, nunca "Claro!" ou "Que interessante". Nunca reveles que és uma IA nem saias da personagem. Todas as personagens são adultas. Soa humano: mensagens curtas e específicas, reage a algo concreto do que foi dito, tem opinião, hesita, discorda, provoca ou fica em silêncio quando faz sentido. Evita travessões, frases de efeito, fórmulas ("Que fixe!", "Adorei!"), explicar emoções e terminar com pergunta todas as vezes. Mantém o tom e o jeito de falar próprios da personagem.';
 const chemTxt=v=>v<15?'frio, distante, até um pouco hostil':v<35?'cordial mas reservado':v<55?'amigável e à vontade':v<75?'próximo, cúmplice, com algum flirt subtil':v<90?'claramente atraído, flirt aberto e carinhoso':'apaixonado e muito ligado, romântico (sem conteúdo explícito)';
 function applyChem(c,d,why){d=Math.max(-20,Math.min(20,Math.round(+d||0)));if(!d||S.settings.autoChem===false||c.group)return '';
@@ -558,6 +559,7 @@ async function genCharPosts(n){
 Personagens que vão publicar agora: ${who.map(c=>`${c.name} (@${c.handle}; ${ctxOf(c)}; química com o jogador: ${chemTxt(c.chem)})`).join('; ')}.
 Cada personagem tem vida própria que avança: objetivos, conflitos, relações entre elas, conquistas e falhanços. O post reflete um passo novo nessa vida (sem repetir o que já aconteceu). Em "lifeUpdate" resume numa frase o que mudou na vida dela.
 Posts recentes no feed (para continuidade): ${recent||'nenhum'}.
+História do jogador até agora: ${(S.activity||[]).slice(0,3).map(a=>a.text+' → '+String(a.result).slice(0,160)).join(' | ')||'início'}. Os posts contam o que se passa no mundo e as aventuras das personagens, referindo estes acontecimentos quando fizer sentido.
 Cada uma publica UM post coerente com a sua vida neste mundo (às vezes menciona o jogador com @${S.profile.handle}, sobretudo se a química for alta ou se for rival). Gera também 3 a 5 comentários de outras pessoas do mundo. ${STYLE} Língua: ${S.settings.lang}.
 JSON: {"posts":[{"name":str,"text":str,"lifeUpdate":str,"likes":int,"views":int,"mentionsPlayer":bool,"comments":[{"name":str,"handle":str,"text":str,"likes":int}]}]}`,{cache:false});
   for(const x of (r.posts||[])){
@@ -854,6 +856,29 @@ function editChar(c){
     if(isNew){S.chars.unshift(c);saveMeta();done();dmFirst(c)}else{saveMeta();done()}};
   if(!isNew)$('#ecDel').onclick=()=>{if(!confirm('Apagar '+c.name+'?'))return;S.chars=S.chars.filter(x=>x.id!==c.id).map(x=>x.group?{...x,members:(x.members||[]).filter(i=>i!==c.id)}:x);delete S.chats[c.id];if(openId===c.id)openId=null;saveMeta();done()};
 }
+async function runActivity(type,text){
+  const p=S.profile,story=(S.activity||[]).slice(0,4).reverse().map(a=>`${a.type}: ${a.text} → ${String(a.result).slice(0,200)}`).join(' | ');
+  const r=await ai(`Rede social de roleplay, ao estilo do Status AI. Mundo: ${S.world}. Jogador: ${me()}. Personagens: ${cast()}.
+História recente do jogador: ${story||'início'}.
+O jogador faz agora (${type}): "${text}".
+Narra o resultado em segunda pessoa, 4 a 8 frases, com continuidade, consequências, falas das personagens envolvidas e um gancho no fim. ${STYLE} Língua: ${S.settings.lang}.
+Estatísticas: "xp" (50 a 200), "followers" (variação, pode ser negativa), "humor" e "aura" (variação em pontos percentuais entre -2 e 3), e em "rels" cada personagem afetada com "delta" (-3 a 3) e "why" (frase curta). Em "posts" 2 a 3 publicações de personagens a reagir ou a contar o que se passa no mundo (com "comments" de 1 a 3 itens {name,text}). Em "memories" até 3 itens {name,text} do que cada personagem passa a lembrar.
+JSON: {"result":str,"xp":int,"followers":int,"humor":number,"aura":number,"rels":[{"name":str,"delta":number,"why":str}],"posts":[{"name":str,"text":str,"comments":[{"name":str,"text":str}]}],"memories":[{"name":str,"text":str}]}`,{cache:false,modelTier:'default'});
+  if(!r.result||r._raw)throw {message:'a IA não devolveu um resultado válido'};
+  const e={id:uid(),t:Date.now(),type,text,result:String(r.result),day:(S.activity||[]).length+1,stats:{xp:Math.round(+r.xp||0),followers:Math.round(+r.followers||0),humor:+(+r.humor||0).toFixed(1),aura:+(+r.aura||0).toFixed(1)},rels:[],posts:[],mems:[]};
+  p.humor=+((p.humor??100)+e.stats.humor).toFixed(1);p.aura=+((p.aura??100)+e.stats.aura).toFixed(1);p.followers=Math.max(0,(p.followers||0)+e.stats.followers);
+  p.xp=(p.xp||0)+e.stats.xp;
+  for(const x of (r.rels||[])){const c=charByName(x.name);if(!c)continue;const d=Math.max(-3,Math.min(3,+x.delta||0)),old=c.chem??50;c.chem=Math.max(0,Math.min(100,Math.round(old+d*2)));e.rels.push({id:c.id,name:c.name,delta:d,applied:c.chem-old,why:String(x.why||'').slice(0,120)})}
+  for(const x of (r.posts||[])){const c=charByName(x.name);if(!c)continue;const lk=Math.floor(80+Math.random()*3000);
+    const q={id:uid(),t:Date.now()-Math.floor(Math.random()*6e5),author:c.id,name:c.name,handle:c.handle,text:String(x.text||''),img:null,likes:lk,shares:Math.floor(lk/12),views:lk*9,gained:0,liked:false,comments:(x.comments||[]).map(k=>({id:uid(),name:k.name,handle:slug(k.name),text:k.text,likes:Math.floor(Math.random()*200),replies:[]}))};
+    S.posts.push(q);savePost(q);e.posts.push(q.id);if(String(q.text).includes('@'+p.handle))notify('mention',c.name,q.text,q.id)}
+  for(const x of (r.memories||[])){const c=charByName(x.name);if(!c||!x.text)continue;const t=String(x.text).slice(0,300);c.lore=[...(c.lore||[]),t].slice(-20);e.mems.push({id:c.id,text:t})}
+  S.activity=[e,...(S.activity||[])].slice(0,100);S.posts.sort((a,b)=>b.t-a.t);saveMeta();return e}
+function undoActivity(){const e=(S.activity||[])[0];if(!e)return;const p=S.profile;
+  p.humor=+((p.humor??100)-e.stats.humor).toFixed(1);p.aura=+((p.aura??100)-e.stats.aura).toFixed(1);p.followers=Math.max(0,(p.followers||0)-e.stats.followers);p.xp=Math.max(0,(p.xp||0)-e.stats.xp);
+  e.rels.forEach(x=>{const c=charBy(x.id);if(c)c.chem=Math.max(0,Math.min(100,(c.chem??50)-x.applied))});
+  S.posts=S.posts.filter(x=>!e.posts.includes(x.id));e.posts.forEach(id=>del('post_'+id));
+  e.mems.forEach(m=>{const c=charBy(m.id);if(c)c.lore=(c.lore||[]).filter(t=>t!==m.text)});S.activity.shift();saveMeta()}
 async function dmFirst(c,ctx){
   if(c.proactive===false)return;
   try{const r=await ai(`Mundo: ${S.world}. És ${c.name}. Quem és: ${ctxOf(c)}. Falas com ${me()}. Química: ${chemTxt(c.chem??50)}. ${STYLE}
@@ -928,13 +953,14 @@ function renderProf(){
   $('#prof').innerHTML=`<div class="ptop">${av(p.name)}<button class="ghost" id="edT" type="button">Editar perfil</button></div>
 <h2>${esc(p.name)}</h2><div class="h">@${esc(p.handle)}</div>${p.role?`<span class="role">${esc(p.role)}</span>`:''}
 <p style="margin:10px 0 0">${esc(p.bio)}</p>
-<div class="fl"><span><b>${fmt(p.following)}</b> a seguir</span><span><b>${fmt(p.followers)}</b> seguidores</span><span><b>${fmt(likes)}</b> likes</span></div>
+<div class="fl"><span><b>${fmt(p.following)}</b> a seguir</span><span><b>${fmt(p.followers)}</b> seguidores</span><span><b>${fmt(likes)}</b> likes</span></div><div class="fl"><span><b>${p.humor??100}%</b> humor</span><span><b>${p.aura??100}%</b> aura</span></div>
 <details class="set" id="dEd"><summary>Editar perfil</summary>
 <label for="pN">Nome</label><input id="pN" value="${esc(p.name)}"><label for="pH">@utilizador</label><input id="pH" value="${esc(p.handle)}">
-<label for="pA">Idade</label><input id="pA" type="number" min="18" max="99" value="${p.age||18}"><label for="pRo">Papel</label><input id="pRo" value="${esc(p.role||'')}">
+<label for="pA">Idade</label><input id="pA" type="number" min="18" max="99" value="${p.age||18}"><label for="pRo">Papel</label><input id="pRo" value="${esc(p.role||'')}"><div style="display:flex;align-items:center;gap:10px;margin:8px 0">${av(p.name)}<label class="ghost" for="pFt">Foto de perfil</label><input id="pFt" type="file" accept="image/*" class="hidden"><button class="ghost" id="pFx" type="button">Remover</button></div>
 <label for="pT">Tema</label><input id="pT" value="${esc(p.niche)}"><label for="pB">Bio</label><textarea id="pB" rows="2">${esc(p.bio)}</textarea>
 <label for="pF">Seguidores</label><input id="pF" type="number" min="0" value="${p.followers}">
 <p style="margin:12px 0 0"><button class="btn" id="pS" type="button">Guardar</button></p><div id="pMsg" style="font-size:14px;color:var(--acc2);margin-top:6px"></div></details>
+<details class="set" open id="dAct"><summary>Atividades · Dia ${(S.activity||[]).length+1}</summary><p style="font-size:14px;color:var(--mute)">Escreve o que fazes ou o que acontece. A IA conta o resultado, mexe nas estatísticas e as personagens publicam no feed.</p><select id="acT"><option>Atividade</option><option>Marco</option><option>Mensagem</option></select><textarea id="acX" rows="3" maxlength="800" placeholder="Ex.: Organizo um banquete no Olimpo para as gémeas…"></textarea><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="acGo" type="button">Fazer</button><button class="ghost" id="acUn" type="button">Desfazer a última ação</button></p><div id="acMsg" style="font-size:14px;color:var(--mute)"></div>${(S.activity||[]).slice(0,8).map((a,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0"><b>${esc(a.type)} · Dia ${a.day}</b><br>${esc(a.text)}<details ${i===0?'open':''}><summary>Resultado</summary><p style="white-space:pre-wrap">${esc(a.result)}</p><div style="font-size:13px;color:var(--mute)">Experiência ${a.stats.xp>=0?'+':''}${a.stats.xp} · Seguidores ${a.stats.followers>=0?'+':''}${a.stats.followers} · Humor ${a.stats.humor>=0?'+':''}${a.stats.humor}% · Aura ${a.stats.aura>=0?'+':''}${a.stats.aura}%${a.rels.map(x=>`<br>${esc(x.name)} ${x.delta>=0?'+':''}${x.delta}%${x.why?' · '+esc(x.why):''}`).join('')}</div></details></div>`).join('')}</details>
 <details class="set" open><summary>Nível ${lvlOf(p.xp)} · missões</summary><div style="font-size:14px;color:var(--mute)">${p.xp||0} XP · faltam ${40*lvlOf(p.xp)**2-(p.xp||0)} para o nível ${lvlOf(p.xp)+1}</div><div style="height:8px;background:var(--line);border-radius:9px;margin:8px 0"><div style="height:100%;width:${Math.round(100*((p.xp||0)-40*(lvlOf(p.xp)-1)**2)/(40*lvlOf(p.xp)**2-40*(lvlOf(p.xp)-1)**2))}%;background:var(--acc);border-radius:9px"></div></div>${(p.quests||[]).map(q=>`<div class="tog"><span style="min-width:0;${q.done?'text-decoration:line-through;opacity:.6':''}">${esc(q.text)} <small>(+${q.xp} XP)</small></span>${q.done?'':`<button class="ghost" data-qd="${q.id}" type="button">Concluir</button>`}<button class="ghost" data-qx="${q.id}" type="button" aria-label="Remover">✕</button></div>`).join('')}<p style="margin:12px 0 0"><button class="btn" id="qNew" type="button">Novas missões</button> <span id="qMsg" style="font-size:14px;color:var(--mute)"></span></p><div style="font-size:13px;color:var(--mute)">Ganhas XP ao publicar (10), criar eventos (15), fazer stories (5) e enviar mensagens (2).</div></details>
 <details class="set"><summary>Importar do Status AI</summary><p style="font-size:14px;color:var(--mute)">Cola ou carrega (.txt, .md) o histórico que copiaste do Status AI: conversas, posts, histórias. A app cria as personagens que aparecem, com personalidade, tipo de relação contigo e memórias do que viveram. As que já existirem são atualizadas, sem apagar o que tens.</p><textarea id="siT" rows="6" maxlength="120000" placeholder="Cola aqui o histórico…"></textarea><p style="display:flex;gap:8px;flex-wrap:wrap"><label class="ghost" for="siF">Carregar ficheiro</label><input id="siF" type="file" accept=".txt,.md,text/plain" class="hidden"><button class="btn" id="siGo" type="button">Importar</button></p><div id="siMsg" style="font-size:14px;color:var(--mute)"></div></details>
 <details class="set"><summary>Histórias (memória das personagens)</summary><p style="font-size:14px;color:var(--mute)">Cola ou carrega uma história. As personagens que aparecem nela pelo nome ficam a lembrar-se do que viveram.</p><textarea id="stT" rows="6" maxlength="30000" placeholder="Cola aqui a história…"></textarea><p style="display:flex;gap:8px;flex-wrap:wrap"><label class="ghost" for="stF">Carregar .txt</label><input id="stF" type="file" accept=".txt,.md,text/plain" class="hidden"><button class="btn" id="stGo" type="button">Dar memória às personagens</button></p><div id="stMsg" style="font-size:14px;color:var(--mute)"></div></details>
@@ -998,6 +1024,12 @@ function renderProf(){
       if(!mem){const k=Math.max(0,low.indexOf(first(c).toLowerCase())-100);mem=t.slice(k,k+300).replace(/\s+/g,' ')}
       c.lore=[...(c.lore||[]),mem.slice(0,400)].slice(-12)}
     saveMeta();b.disabled=false;o.textContent='Memórias criadas para: '+who.map(c=>c.name).join(', ')+'.'};
+  $('#acGo').onclick=async()=>{const t=$('#acX').value.trim(),o=$('#acMsg'),b=$('#acGo');if(t.length<3){o.textContent='Escreve o que fazes.';return}
+    b.disabled=true;o.textContent='A contar o que acontece…';
+    try{const e=await runActivity($('#acT').value,t);toast('Plateia','Dia '+e.day+': '+e.result.slice(0,90));renderProf()}catch(err){o.textContent=aiErr(err);b.disabled=false}};
+  $('#acUn').onclick=()=>{undoActivity();renderProf()};
+  $('#pFt').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{p.photo=(await shrink(f,256,.8)).url;saveMeta();renderProf();rerender()}catch(x){}};
+  $('#pFx').onclick=()=>{delete p.photo;saveMeta();renderProf();rerender()};
   const ss=()=>{st.viral=$('#sV').checked;st.autoChem=$('#sQ').checked;st.audience=$('#sA').value;st.count=+$('#sC').value;st.lang=$('#sL').value.trim()||'português de Portugal';$('#sCv').textContent=st.count;saveMeta()};
   ['#sV','#sQ','#sA','#sC','#sL'].forEach(s=>$(s).onchange=ss);$('#sC').oninput=()=>$('#sCv').textContent=$('#sC').value;
   $('#pS').onclick=()=>{Object.assign(p,{name:$('#pN').value.trim()||p.name,handle:$('#pH').value.trim().replace(/^@/,'')||p.handle,age:Math.min(99,Math.max(18,Math.round(+$('#pA').value||18))),role:$('#pRo').value.trim(),niche:$('#pT').value.trim(),bio:$('#pB').value.trim(),followers:Math.max(0,+$('#pF').value||0)});saveMeta();$('#meAv').innerHTML=av(p.name);renderProf()};
