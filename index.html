@@ -348,8 +348,27 @@ const S={world:'Lisboa nos dias de hoje, vida de influencer',profile:null,posts:
 /* storage */
 let db=null,base=null;
 const LS='plateia.v1';
-const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S));if(!applying){localStorage.setItem(LS+'.ts',String(Date.now()));cloudSoon()}}catch(e){}};
 const lsLoad=()=>{try{const v=JSON.parse(localStorage.getItem(LS)||'null');if(v)Object.assign(S,v)}catch(e){}};
+/* sincronização entre dispositivos */
+const SYNC='plateia.sync',GH='https://api.github.com',GF='plateia-progresso.json',GD='Plateia progresso (não apagar)';
+const syncCfg=()=>{try{return JSON.parse(localStorage.getItem(SYNC)||'{}')}catch(e){return {}}};
+const setSync=v=>{try{localStorage.setItem(SYNC,JSON.stringify(v))}catch(e){}};
+const ghH=t=>({'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json','Content-Type':'application/json'});
+const localTs=()=>+localStorage.getItem(LS+'.ts')||0;
+let syncT=0,syncBusy=false,applying=false,cloudApplied=false;
+async function gistRead(cfg){const r=await fetch(GH+'/gists/'+cfg.gist,{headers:ghH(cfg.token)});if(!r.ok)throw new Error('GitHub '+r.status);const j=await r.json();const f=j.files&&j.files[GF];if(!f)return null;let txt=f.content;if(f.truncated){txt=await (await fetch(f.raw_url)).text()}return JSON.parse(txt)}
+async function gistWrite(cfg,obj){const r=await fetch(GH+'/gists/'+cfg.gist,{method:'PATCH',headers:ghH(cfg.token),body:JSON.stringify({files:{[GF]:{content:JSON.stringify(obj)}}})});if(!r.ok)throw new Error('GitHub '+r.status)}
+async function cloudPull(){const cfg=syncCfg();if(!cfg.token||!cfg.gist)return false;const c=await gistRead(cfg);if(c&&c.data&&c.ts>localTs()){applying=true;try{Object.assign(S,c.data);lsSave()}finally{applying=false}localStorage.setItem(LS+'.ts',String(c.ts));cloudApplied=true;return true}return false}
+async function cloudPush(){const cfg=syncCfg();if(!cfg.token||!cfg.gist||syncBusy)return;syncBusy=true;try{await gistWrite(cfg,{ts:localTs()||Date.now(),data:S})}catch(e){}syncBusy=false}
+function cloudSoon(){const cfg=syncCfg();if(!cfg.token||!cfg.gist)return;clearTimeout(syncT);syncT=setTimeout(cloudPush,4000)}
+async function cloudLink(token){
+  const r=await fetch(GH+'/gists?per_page=100',{headers:ghH(token)});if(r.status===401)throw new Error('token inválido');if(!r.ok)throw new Error('GitHub '+r.status);
+  const g=(await r.json()).find(x=>x.description===GD&&x.files&&x.files[GF]);
+  if(g){setSync({token,gist:g.id});const got=await cloudPull();if(!got)await cloudPush();return got?'Ligado. Recebi os dados da nuvem.':'Ligado. Os dados deste dispositivo eram os mais recentes e foram enviados.'}
+  const cr=await fetch(GH+'/gists',{method:'POST',headers:ghH(token),body:JSON.stringify({description:GD,public:false,files:{[GF]:{content:JSON.stringify({ts:localTs()||Date.now(),data:S})}}})});
+  if(!cr.ok)throw new Error('GitHub '+cr.status+' (o token precisa da permissão gist)');setSync({token,gist:(await cr.json()).id});return 'Ligado. Enviei os dados deste dispositivo para a nuvem.'}
+let lastV=0;document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||Date.now()-lastV<20000)return;lastV=Date.now();try{if(await cloudPull())start()}catch(e){}});
 async function put(key,val){lsSave();if(!db)return;try{await db.doc(base+'/'+key).set({k:key,v:JSON.stringify(val)})}catch(e){}}
 async function del(key){lsSave();if(!db)return;try{await db.doc(base+'/'+key).delete()}catch(e){}}
 const saveMeta=()=>put('meta',{world:S.world,profile:S.profile,chars:S.chars,settings:S.settings,explore:S.explore,seen:S.seen,lastCP:S.lastCP,lastST:S.lastST});
@@ -360,6 +379,7 @@ const saveStories=()=>{S.stories=S.stories.filter(s=>Date.now()-s.t<DAY);put('st
 
 async function boot(){
   lsLoad();
+  try{await Promise.race([cloudPull(),new Promise(r=>setTimeout(r,6000))])}catch(e){}
   try{
     const cl=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);
     const us=cl&&await claude.use('user');
@@ -928,7 +948,7 @@ function renderProf(){
 <details class="set"><summary>Mundo</summary><label for="wP">Mundos famosos</label><select id="wP"><option value="">Escolher…</option><option value="pj">Percy Jackson</option><option value="hp">Harry Potter</option><option value="hg">Os Jogos da Fome</option><option value="br">Bridgerton</option></select><label for="wW">Onde estás a jogar</label><textarea id="wW" rows="2">${esc(S.world)}</textarea>
 <p style="margin:10px 0 0"><button class="btn" id="wS" type="button">Mudar de mundo</button></p>
 <div style="font-size:13px;color:var(--mute);margin-top:6px">Troca o elenco pelas personagens do novo mundo.</div><div id="wMsg" style="font-size:14px;color:var(--acc2);margin-top:6px"></div></details>
-<details class="set"><summary>Conta</summary>${STANDALONE?`<div style="font-size:14px;color:var(--mute);margin-top:4px">Versão independente: o progresso fica guardado neste browser.</div><p><button class="btn" id="kSv" type="button">Ligar a IA</button> <button class="ghost" id="exB" type="button">Exportar progresso</button> <label class="ghost" for="imF" style="cursor:pointer;display:inline-block">Importar</label><input id="imF" type="file" accept=".json" class="hidden"></p>`:`<div style="font-size:14px;color:var(--mute);margin-top:4px">O teu progresso fica guardado na tua conta e abre em qualquer dispositivo.</div><p><button class="ghost" id="exB" type="button">Copiar progresso (para levar para a versão independente)</button></p>`}<p><button class="ghost" id="pR" type="button">Apagar tudo e recomeçar</button></p></details>
+<details class="set"><summary>Conta</summary>${STANDALONE?`<div style="font-size:14px;color:var(--mute);margin-top:4px">Versão independente: o progresso fica guardado neste browser.</div><p><button class="btn" id="kSv" type="button">Ligar a IA</button> <button class="ghost" id="exB" type="button">Exportar progresso</button> <label class="ghost" for="imF" style="cursor:pointer;display:inline-block">Importar</label><input id="imF" type="file" accept=".json" class="hidden"></p><div style="margin-top:10px;font-size:14px;color:var(--mute)"><b>Sincronizar entre dispositivos</b><br>${syncCfg().gist?'Ligado. As alterações enviam-se sozinhas e ao abrir a app recebes as mais recentes.':'Usa o mesmo token do GitHub (só permissão gist) em todos os dispositivos para teres a mesma conta e o mesmo mundo.'}</div>${syncCfg().gist?'<p><button class="btn" id="syNow" type="button">Sincronizar agora</button> <button class="ghost" id="syOff" type="button">Desligar</button></p>':'<p><input id="syT" type="password" autocomplete="off" placeholder="Token do GitHub"></p><p><button class="btn" id="syGo" type="button">Ligar sincronização</button></p>'}<div id="syMsg" style="font-size:14px;color:var(--mute)"></div>`:`<div style="font-size:14px;color:var(--mute);margin-top:4px">O teu progresso fica guardado na tua conta e abre em qualquer dispositivo.</div><p><button class="ghost" id="exB" type="button">Copiar progresso (para levar para a versão independente)</button></p>`}<p><button class="ghost" id="pR" type="button">Apagar tudo e recomeçar</button></p></details>
 <div class="ptabs"><b>Posts</b></div>`;
   renderMyPosts();
   if(STANDALONE){$('#kSv').onclick=()=>askKey();
@@ -937,6 +957,10 @@ function renderProf(){
         if(o){const lore=[...(o.lore||[]),...(n.lore||[]).filter(m=>!(o.lore||[]).includes(m))].slice(-20);Object.assign(o,n,{id:o.id,name:o.name,handle:o.handle,desc:o.desc||n.desc,lore})}else keep.push({...n,id:uid()})}
         S.chars=keep;delete j.chars;delete j.mergeChars}
       Object.assign(S,j);lsSave();start()}catch(err){}};}
+  if($('#syGo'))$('#syGo').onclick=async()=>{const t=$('#syT').value.trim(),o=$('#syMsg');if(!t){o.textContent='Cola o token.';return}
+    o.textContent='A ligar…';try{o.textContent=await cloudLink(t);if(cloudApplied){cloudApplied=false;start()}else setTimeout(renderProf,900)}catch(e){o.textContent='Não consegui ligar: '+(e.message||e)}};
+  if($('#syNow'))$('#syNow').onclick=async()=>{const o=$('#syMsg');o.textContent='A sincronizar…';try{const got=await cloudPull();if(got){o.textContent='Recebi dados mais recentes.';cloudApplied=false;start()}else{await cloudPush();o.textContent='Enviado.'}}catch(e){o.textContent='Falhou: '+(e.message||e)}};
+  if($('#syOff'))$('#syOff').onclick=()=>{localStorage.removeItem(SYNC);renderProf()};
   $('#exB').onclick=async e=>{const data=JSON.stringify(S);
     if(STANDALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='plateia-progresso.json';a.click()}
     else{try{await navigator.clipboard.writeText(data);e.target.textContent='Copiado. Cola num ficheiro plateia-progresso.json'}catch(err){e.target.textContent='Não foi possível copiar'}}};
